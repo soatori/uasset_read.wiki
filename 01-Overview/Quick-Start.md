@@ -35,7 +35,7 @@ All arguments also apply to `python -m uasset_read`.
 ### Recommended API
 
 ```python
-from uasset_read import parse_single, parse_batch
+from uasset_read import parse_single, parse_batch, diff_single
 
 # Parse a single file
 output = parse_single("path/to/MyBlueprint.uasset", format="json")
@@ -44,6 +44,10 @@ print(output)  # JSON string
 # Batch parse
 result = parse_batch("path/to/assets/", format="json")
 print(f"Success: {len(result.success)}, Failed: {len(result.failed)}")
+
+# Compare two files
+diff_output = diff_single("file1.uasset", "file2.uasset", format="json")
+print(diff_output)  # JSON diff string
 
 # View available formats
 from uasset_read import list_formats

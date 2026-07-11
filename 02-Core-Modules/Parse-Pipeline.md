@@ -33,6 +33,13 @@ list_formats() -> list[str]
 
 Returns all registered renderer format names.
 
+<!-- data-api="diff_single" -->
+```python
+diff_single(file_path1, file_path2, format="json", ...) -> str
+```
+
+Compare two .uasset files and produce unified diff output.
+
 ## Legacy API (Backward Compatible)
 
 <!-- data-api="parse_package" -->
@@ -80,7 +87,7 @@ parse_uasset_with_linker(path: str, tolerant: bool = True, preload_all: bool = F
 | Module | Path | Description |
 |--------|------|-------------|
 | Legacy parse entry | `parse_uasset.py` | parse_package / parse_uasset / parse_uasset_with_linker |
-| New Core API | `core.py` | parse_single / parse_batch / list_formats / BatchResult |
+| New Core API | `core/` | parse_single / parse_batch / diff_single / list_formats / BatchResult |
 | IR Builder | `ir_builder.py` | build_package_ir: ParseResult -> PackageIR |
 | IR Models | `models/ir.py` | PackageIR / ExportIR / GraphIR / NodeIR / PinIR, etc. |
 

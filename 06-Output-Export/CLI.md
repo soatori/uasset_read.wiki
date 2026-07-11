@@ -25,7 +25,7 @@ The `--n2c` and `--cpp-json-ir` flags have been removed (N2C module entirely del
 | Entry function | `main()` |
 | Argument parsing | `create_parser()` |
 | Format routing | `resolve_format()` |
-| Core delegation | `core.py` (parse_single / parse_batch / list_formats) |
+| Core delegation | `core/` (parse_single / parse_batch / diff_single / list_formats) |
 
 ## Basic Usage
 

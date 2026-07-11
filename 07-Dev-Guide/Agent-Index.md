@@ -11,6 +11,7 @@ section: agent-index
 > **0.4.1 Changes**: `exporter/`, `n2c/`, `agent/` modules have been removed. New additions: `core.py` (parse_single/parse_batch), `renderers/`, `models/ir.py`.
 > **0.5.0 Changes**: `formatters/` directory has been emptied; all formatting functionality has migrated to the `renderers/` system.
 > **0.5.1.19 Changes**: New `--full-parse`, `--hex-view` CLI flags; new AnimDataModel/SoundAttenuation asset type parsers.
+> **0.5.3.19 Changes**: New `diff_single` API; memory safety system; 28 asset type parsers; AnimSequence/MovieScene/MovieSceneControlRig parsing.
 
 ## Quick Navigation by Task Type
 
@@ -108,7 +109,7 @@ section: agent-index
 ### Formatting & Rendering (0.4.1+)
 
 #### Core API
-`parse_single` · `parse_batch` · `list_formats` · `BatchResult`
+`parse_single` · `parse_batch` · `diff_single` · `list_formats` · `BatchResult`
 
 #### Renderer System
 `IRenderer` · `RenderOptions` · `get_renderer` · `list_formats` · `register_renderer` · `RENDERER_REGISTRY`

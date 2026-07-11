@@ -33,6 +33,7 @@ from uasset_read.renderers import get_renderer, list_formats
 |--------|-------------|
 | `parse_single` | Parse a single file and return a formatted string |
 | `parse_batch` | Batch parse all .uasset/.umap files in a directory |
+| `diff_single` | Compare two .uasset files and produce unified diff output |
 | `list_formats` | Return all registered format names |
 | `BatchResult` | Batch export result data class |
 | `MemoryPolicy` | Memory policy that selects RSS/timeout limits based on file size |
