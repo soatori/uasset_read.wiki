@@ -11,7 +11,7 @@ section: agent-index
 > **0.4.1 Changes**: `exporter/`, `n2c/`, `agent/` modules have been removed. New additions: `core.py` (parse_single/parse_batch), `renderers/`, `models/ir.py`.
 > **0.5.0 Changes**: `formatters/` directory has been emptied; all formatting functionality has migrated to the `renderers/` system.
 > **0.5.1.19 Changes**: New `--full-parse`, `--hex-view` CLI flags; new AnimDataModel/SoundAttenuation asset type parsers.
-> **0.5.3.19 Changes**: New `diff_single` API; memory safety system; 28 asset type parsers; AnimSequence/MovieScene/MovieSceneControlRig parsing.
+> **0.5.3.23 Changes**: 23 issues fixed since v0.5.2.31 — graph safety, EventGraph offset protection, FText bounds, memory safety, AnimSequence/MovieScene parsing, security hardening.
 
 ## Quick Navigation by Task Type
 

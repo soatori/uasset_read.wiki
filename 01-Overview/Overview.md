@@ -13,7 +13,7 @@ section: overview
 
 | Item | Details |
 |------|---------|
-| Version | `0.5.3.19` · Python 3.10+ (match/case, type annotations) · Zero runtime dependencies |
+| Version | `0.5.3.23` · Python 3.10+ (match/case, type annotations) · Zero runtime dependencies |
 | Build System | Direct script (src layout) · `python run.py file.uasset` invocation · PAK optional dependency |
 | Supported Assets | 28 specialized asset types (StaticMesh, SkeletalMesh, Material, MaterialInstance, Texture2D, TextureCube, AnimSequence, AnimBlueprint, AnimMontage, AnimBoneCompression, AnimCurveCompression, AnimationDataModel, SoundWave, SoundCue, SoundAttenuation, DataTable, CurveTable, StringTable, Skeleton, PoseAsset, LevelSequence, MovieScene, MovieSceneControlRig, FoliageType, SkeletalMeshLODSettings, SubsurfaceProfile, OpaqueStub, PropertyExtractor) + Blueprint/Map general parsing · Containers: Filesystem / PAK / IoStore |
 
@@ -38,7 +38,7 @@ section: overview
 | 0.5.0 | Core/Extras layered architecture, streamlined public API, parser modules split into independent subpackages | |
 | 0.5.1.19 | 18 issues fixed: PackageFlags, HexView, AssetRegistryData, FString UTF-16, BoxSphereBounds, AnimGraph, etc. | |
 | 0.5.2.31 | 31 issues fixed: graph output chain, UEdGraph offset, Map Pin terminal types, CPF_* flags, pak/ioStore binary format | |
-| **0.5.3.19** | 19 issues fixed: graph safety, EventGraph offset protection, FText bounds, memory safety, AnimSequence/MovieScene parsing | Current version |
+| **0.5.3.23** | 23 issues fixed: graph safety, EventGraph offset protection, FText bounds, memory safety, AnimSequence/MovieScene parsing, security hardening | Current version |
 
 ## Key Constraints
 

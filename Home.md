@@ -16,6 +16,6 @@
 
 ## Project Information
 
-- **Version**: 0.5.3.19 (Current branch: develop)
+- **Version**: 0.5.3.23 (Current branch: develop)
 - **Python**: 3.10+
 - **Repository**: [GitHub](https://github.com/SOATOORL/uasset_read)
