@@ -1,13 +1,8 @@
----
-title: Renderer System
-section: renderers
----
-
 # Renderer System
 
-Renderers are a new output system introduced in 0.4.1, replacing the previous Exporter architecture. Renderers receive `PackageIR` (Intermediate Representation) without directly accessing `ParseResult`, achieving complete decoupling between parsing and output.
+Renderers receive `PackageIR` (Intermediate Representation) without directly accessing `ParseResult`, achieving complete decoupling between parsing and output.
 
-## Architecture Overview
+## Architecture
 
 ```
 ParseResult → build_package_ir() → PackageIR → Renderer → Output String
@@ -19,22 +14,22 @@ ParseResult → build_package_ir() → PackageIR → Renderer → Output String
 
 ## Core Classes
 
-<!-- data-api="IRenderer" -->
+### IRenderer
+
 ```python
 class IRenderer(ABC):
     @abstractmethod
     def render(self, ir: PackageIR, options: RenderOptions) -> str:
         """Render PackageIR to a string."""
-        ...
 
     @property
     @abstractmethod
     def format_name(self) -> str:
         """The format name handled by this renderer."""
-        ...
 ```
 
-<!-- data-api="RenderOptions" -->
+### RenderOptions
+
 ```python
 @dataclass
 class RenderOptions:
@@ -44,7 +39,8 @@ class RenderOptions:
     linker_result: LinkerParseResult | None = None
 ```
 
-<!-- data-api="RENDERER_REGISTRY" -->
+### Registry
+
 ```python
 RENDERER_REGISTRY: dict[str, type[IRenderer]] = {}
 
@@ -60,10 +56,10 @@ def list_formats() -> list[str]:
 
 ## Registered Renderers
 
-| Format Name | Renderer Class | File | Description |
-|-------------|----------------|------|-------------|
-| `json` | `JSONRenderer` | `json_renderer.py` | Structured JSON output (C++ translation reference) |
-| `markdown` | `MarkdownRenderer` | `markdown_renderer.py` | Markdown + Mermaid documentation |
+| Format | Class | File | Description |
+|--------|-------|------|-------------|
+| `json` | `JSONRenderer` | `json_renderer.py` | Structured JSON output |
+| `markdown` | `MarkdownRenderer` | `markdown_renderer.py` | Markdown + Mermaid |
 
 ## Usage
 
@@ -72,11 +68,8 @@ def list_formats() -> list[str]:
 ```python
 from uasset_read import parse_single, list_formats
 
-# Render directly as JSON
 output = parse_single("MyBlueprint.uasset", format="json")
-
-# View all available formats
-print(list_formats())
+print(list_formats())  # ['json', 'markdown']
 ```
 
 ### Direct Renderer Usage
@@ -87,21 +80,16 @@ from uasset_read.renderers.base import RenderOptions
 from uasset_read.ir_builder import build_package_ir
 from uasset_read import parse_uasset
 
-# Parse
 result = parse_uasset("MyBlueprint.uasset")
-
-# Build IR
 ir = build_package_ir(result)
-
-# Get renderer and render
 renderer = get_renderer("markdown")
-options = RenderOptions(verbose=True, include_schema=False)
+options = RenderOptions(verbose=True)
 output = renderer.render(ir, options)
 ```
 
-## Auto-Registration Mechanism
+## Auto-Registration
 
-Renderers are automatically registered upon module import:
+Renderers are automatically registered on import:
 
 ```python
 # src/uasset_read/renderers/__init__.py
@@ -109,13 +97,4 @@ from . import json_renderer        # Auto-registers "json"
 from . import markdown_renderer    # Auto-registers "markdown"
 ```
 
-## File Locations
-
-| File | Path |
-|------|------|
-| Module root | `src/uasset_read/renderers/` |
-| Base class | `renderers/base.py` |
-| JSON renderer | `renderers/json_renderer.py` |
-| Markdown renderer | `renderers/markdown_renderer.py` |
-
-**Related sections**: [[IR Intermediate Representation]] · [[CLI Interface]]
+**Related**: [IR](../02-Architecture/IR) · [CLI](CLI)

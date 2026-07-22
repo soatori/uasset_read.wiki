@@ -1,21 +1,49 @@
-# uasset_read Development Documentation
+# uasset_read Wiki
 
-> Python parser for Unreal Engine `.uasset` files
+> Python parser for Unreal Engine `.uasset` files — v0.5.4
 
-## Quick Navigation
+## Getting Started
 
-| Category | Pages |
-|----------|-------|
-| **Overview** | [[Project Introduction\|Overview]] · [[Quick Start\|Quick-Start]] · [[Architecture Design\|Architecture]] |
-| **Core Modules** | [[FArchive]] · [[Parse Pipeline\|Parse-Pipeline]] · [[Package Management\|Package]] · [[Constants and Configuration\|Constants]] · [[Exception System\|Exceptions]] |
-| **Data Processing** | [[Serializer Module\|Serializers]] · [[Property Parser\|Parsers]] · [[Data Models\|Models]] · [[Version Management\|Versioning]] |
-| **Advanced Features** | [[Blueprint Parsing\|Blueprint]] · [[Graph Analysis\|Graph]] · [[Kismet Decompilation\|Kismet]] · [[Object Linker\|Linker]] · [[C++ Code Generation\|CPP-Generator]] |
-| **Container Systems** | [[PAK File Reading\|PAK]] · [[IoStore Container\|IoStore]] · [[Raw File Parsing\|Raw-Files]] |
-| **Output and Rendering** | [[Renderer System\|Renderers]] · [[IR Intermediate Representation\|IR]] · [[CLI Interface\|CLI]] |
-| **Development Guide** | [[Public API\|Public-API]] · [[Testing Guide\|Testing]] · [[Development Standards\|Contributing]] · [[UE Source Reference\|UE-Reference]] |
+- [[Overview]] — Project positioning, core capabilities, version history
+- [[Quick-Start]] — Installation, CLI, Python API
+- [[Constraints]] — Key limitations and requirements
 
-## Project Information
+## Architecture
 
-- **Version**: 0.5.3.23 (Current branch: develop)
-- **Python**: 3.10+
-- **Repository**: [GitHub](https://github.com/SOATOORL/uasset_read)
+- [[Pipeline]] — Full parsing pipeline (FArchive → Parsers → Linker → IR → Renderers)
+- [[FArchive]] — Binary reader layer
+- [[IR]] — Intermediate representation (PackageIR / ExportIR / GraphIR)
+
+## Core Modules
+
+- [[Parsers]] — 40+ property type parsers
+- [[Serializers]] — Package summary, import/export maps, PropertyTag
+- [[Models]] — Data models (UEdGraph / Node / Pin / ParseResult)
+- [[Exceptions]] — Exception hierarchy
+
+## Advanced Features
+
+- [[Blueprint]] — Blueprint variable/transform/component/metadata extraction
+- [[Graph]] — Execution/data flow tracing and chain building
+- [[Kismet]] — Kismet bytecode decompilation pipeline
+- [[Linker]] — Package linker (two-phase object graph reconstruction)
+- [[CPP-Generator]] — C++ skeleton generation
+
+## Container Systems
+
+- [[PAK]] — .pak file format (FPakInfo / FPakEntry / compression / encryption)
+- [[IoStore]] — IoStore container support
+- [[Raw-Files]] — JSON/INI/LocRes/Audio raw file parsing
+
+## Output
+
+- [[CLI]] — Complete CLI reference
+- [[Renderers]] — Renderer architecture (IRenderer ABC / registry)
+- [[Formatters]] — Deprecated formatters (migration guide)
+
+## Developer Guide
+
+- [[Contributing]] — Development standards, Git workflow, CodeGraph usage
+- [[Testing]] — Test guide, markers, quantity limits
+- [[Public-API]] — Complete public API reference (~400 symbols)
+- [[UE-Reference]] — UE source code reference guide

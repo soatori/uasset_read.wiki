@@ -1,42 +1,40 @@
-## uasset_read Development Docs v0.5.3.23
+## uasset_read v0.5.4
 
-### Overview
-- [Project Introduction](Overview)
-- [Quick Start](Quick-Start)
-- [Architecture Design](Architecture)
+### Getting Started
+- [Overview](01-Getting-Started/Overview)
+- [Quick Start](01-Getting-Started/Quick-Start)
+- [Constraints](01-Getting-Started/Constraints)
+
+### Architecture
+- [Pipeline](02-Architecture/Pipeline)
+- [FArchive](02-Architecture/FArchive)
+- [IR](02-Architecture/IR)
 
 ### Core Modules
-- [FArchive](FArchive)
-- [Parse Pipeline](Parse-Pipeline)
-- [Package Management](Package)
-- [Constants and Configuration](Constants)
-- [Exception System](Exceptions)
-
-### Data Processing
-- [Serializers](Serializers)
-- [Parsers](Parsers)
-- [Data Models](Models)
-- [Versioning](Versioning)
+- [Parsers](03-Core-Modules/Parsers)
+- [Serializers](03-Core-Modules/Serializers)
+- [Models](03-Core-Modules/Models)
+- [Exceptions](03-Core-Modules/Exceptions)
 
 ### Advanced Features
-- [Blueprint Parsing](Blueprint)
-- [Graph Analysis](Graph)
-- [Kismet Decompilation](Kismet)
-- [Object Linker](Linker)
-- [C++ Code Generation](CPP-Generator)
+- [Blueprint](04-Advanced-Features/Blueprint)
+- [Graph](04-Advanced-Features/Graph)
+- [Kismet](04-Advanced-Features/Kismet)
+- [Linker](04-Advanced-Features/Linker)
+- [CPP Generator](04-Advanced-Features/CPP-Generator)
 
 ### Container Systems
-- [PAK File Reading](PAK)
-- [IoStore Containers](IoStore)
-- [Raw File Parsing](Raw-Files)
+- [PAK](05-Container-Systems/PAK)
+- [IoStore](05-Container-Systems/IoStore)
+- [Raw Files](05-Container-Systems/Raw-Files)
 
-### Output and Export
-- [Renderer System](Renderers)
-- [IR Intermediate Representation](IR)
-- [CLI Interface](CLI)
+### Output
+- [CLI](06-Output/CLI)
+- [Renderers](06-Output/Renderers)
+- [Formatters](06-Output/Formatters)
 
-### Development Guide
-- [Public API](Public-API)
-- [Testing Guide](Testing)
-- [Contributing Guidelines](Contributing)
-- [UE Source Reference](UE-Reference)
+### Developer Guide
+- [Contributing](07-Dev-Guide/Contributing)
+- [Testing](07-Dev-Guide/Testing)
+- [Public API](07-Dev-Guide/Public-API)
+- [UE Reference](07-Dev-Guide/UE-Reference)
