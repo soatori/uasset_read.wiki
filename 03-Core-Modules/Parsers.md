@@ -1,15 +1,22 @@
 # Property Parsers
 
-`parsers/` contains 40+ property type parsers, a dispatcher, and a custom property registry.
+`parsers/` contains 40+ property type parsers, a dispatcher, a custom property registry, and class-level serialization strategy.
 
 ## Architecture
 
 ```
 parsers/
-├── __init__.py              # Module exports
-├── dispatcher.py            # Generic property parse dispatch
-├── custom_registry.py       # Custom property handler registry
-└── asset_types/             # 28 specialized asset type parsers
+├── __init__.py                    # Module exports
+├── property_parser.py             # Core property parse dispatch
+├── property_types.py              # Property type definitions
+├── custom_properties.py           # Custom property handler registry
+├── class_registry.py              # Per-class handler registry
+├── class_serialization_strategy.py # Class-level serialization strategy
+├── class_specific_skip.py         # Class-specific skip logic
+├── asset_registry_parser.py       # AssetRegistry tag parser
+├── binary_or_native_handlers.py   # Binary/native property serialization
+├── utils.py                       # Shared utilities
+└── asset_types/                   # 30 specialized asset type parsers
 ```
 
 ## Basic Type Parsers

@@ -1,6 +1,6 @@
 # uasset_read Wiki
 
-> Python parser for Unreal Engine `.uasset` files — v0.5.4
+> Python parser for Unreal Engine `.uasset` files — v0.5.5
 
 ## Getting Started
 

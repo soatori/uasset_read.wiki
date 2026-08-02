@@ -1,4 +1,4 @@
-## uasset_read v0.5.4
+## uasset_read v0.5.5
 
 ### Getting Started
 - [Overview](01-Getting-Started/Overview)

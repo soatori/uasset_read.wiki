@@ -2,6 +2,38 @@
 
 `kismet/` implements Kismet bytecode extraction, AST parsing, and C++ code translation.
 
+## Module Structure
+
+```
+kismet/
+├── archive.py              # Bytecode archive reader
+├── bytecode_extractor.py   # Extract bytecode from exports
+├── bpgc_bytecode.py        # BPGC (Blueprint Generated Class) fallback
+├── pipeline.py             # Decompile pipeline orchestration
+├── tokens.py               # EExprToken definitions
+├── translator.py           # AST → C++ code translator
+├── structured_flow.py      # Structured control flow reconstruction
+├── jump_analyzer.py        # Jump/call target analysis
+├── body_builder.py         # Function body construction
+├── function_resolver.py    # Function call resolution
+├── property_pointer.py     # Property pointer resolution
+├── semantic.py             # Semantic analysis
+├── blueprint_node_cleaner.py # Graph node cleanup
+├── result.py               # KismetDecompiledResult
+├── expressions/            # 16 expression types
+│   ├── assignment.py       # Variable assignment
+│   ├── control_flow.py     # Jump, Return, Switch
+│   ├── function_calls.py   # Final/Global function calls
+│   ├── literals.py         # Const/Default/Empty expressions
+│   └── ...
+└── cfg/                    # Control flow graph
+    ├── build.py            # CFG construction
+    ├── dom.py              # Dominator tree
+    ├── emitter.py          # CFG emitter
+    ├── region.py           # Region analysis
+    └── stmt.py             # Statement nodes
+```
+
 ## Core API
 
 ```python
@@ -28,5 +60,6 @@ KismetExpression (abstract base)
 - **MathFunctionCleaner** — `Add_IntInt(a,b)` → `a + b`
 - **BPGC fallback** — UE5 baked bytecode
 - **StructuredControlFlow** — Push/Pop patterns, goto fallback
+- **CFG analysis** — Control flow graph construction, dominator tree, region analysis
 
 **Related**: [Blueprint](Blueprint) · [CPP-Generator](CPP-Generator)

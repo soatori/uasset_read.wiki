@@ -6,10 +6,10 @@
 
 | Item | Details |
 |------|---------|
-| Version | `0.5.4` · Python 3.10+ · Zero runtime dependencies |
+| Version | `0.5.5` · Python 3.10+ · Zero runtime dependencies |
 | Build System | Direct script (`python run.py`) · src layout |
-| Source Files | 181 Python files across 21 subpackages |
-| Supported Assets | 28 specialized asset types + Blueprint/Map general parsing |
+| Source Files | 188 Python files across 22 subpackages |
+| Supported Assets | 30 specialized asset types + Blueprint/Map general parsing |
 | Containers | Filesystem / PAK / IoStore |
 
 ## Core Capabilities
@@ -30,7 +30,7 @@
 | ≤ 0.3.8 | ParseResult → Exporter → Output | Exporters access ParseResult directly |
 | 0.4.1 | ParseResult → IR Builder → PackageIR → Renderers → Output | IR layer introduced |
 | 0.5.0 | Core/Extras layered architecture | Streamlined public API |
-| **0.5.4** | Code quality release | Dead code removal, deprecated exports cleanup |
+| **0.5.5** | Code quality release | Dead code removal, deprecated exports cleanup, report quality improvements |
 
 ## Key Constraints
 

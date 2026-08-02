@@ -81,6 +81,7 @@ IR → Renderer → Output
 | Package Management | `package.py`, `parse_uasset.py` | Package bundling, Provider abstraction |
 | Version Management | `versioning.py` | VersionContainer, EUEVersion |
 | Type Mapping | `mappings.py` | UE type mapping (.usmap/.jmap) |
+| Pipeline | `pipeline/` | Parsing pipeline orchestration: stages, memory, error handling |
 | Core API | `core/` | parse_single / parse_batch / diff_single |
 | Serializers | `serializers/` | Summary/Import/Export/PropertyTag |
 | Parsers | `parsers/` | 40+ property type parsers |
