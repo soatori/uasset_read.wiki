@@ -29,6 +29,8 @@
 |-------|-------------|
 | `ParseResult` | Core parse result container |
 | `StatusInfo` | Status information |
+| `ExportParseStatus` | Export-level parse status enum |
+| `FallbackReason` | Reason for fallback parsing |
 
 ## Blueprint Models
 

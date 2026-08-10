@@ -17,6 +17,10 @@ kismet/
 ├── body_builder.py         # Function body construction
 ├── function_resolver.py    # Function call resolution
 ├── property_pointer.py     # Property pointer resolution
+├── native_fields.py        # FField/UFunction native field reader
+├── ufunction_reader.py     # Serialized UFunction script reader (#77)
+├── diagnostics.py          # Kismet diagnostics
+├── value_types.py          # Value type definitions
 ├── semantic.py             # Semantic analysis
 ├── blueprint_node_cleaner.py # Graph node cleanup
 ├── result.py               # KismetDecompiledResult
@@ -61,5 +65,22 @@ KismetExpression (abstract base)
 - **BPGC fallback** — UE5 baked bytecode
 - **StructuredControlFlow** — Push/Pop patterns, goto fallback
 - **CFG analysis** — Control flow graph construction, dominator tree, region analysis
+- **UFunction script reader** — Serialized UFunction script decoding with versioned FField layouts (#77)
+
+## UFunction Reader (#77)
+
+`ufunction_reader.py` handles serialized UFunction scripts from native exports:
+
+- **Serialization-control prefix** — Parses UE5 serialization-control bytes
+- **Tagged-property navigation** — Reads FField properties with versioned layouts
+- **Export-boundary cross-checking** — Validates script sizes against export metadata
+- **Cooked FField skip** — Skips cooked metadata records for editor-saved assets
+
+```python
+# Key constants
+UE5_SERIALIZATION_CONTROL_VERSION = 1011
+FRAMEWORK_GUID = "3f74fccf8044b043df14919373201d17"
+CORE_GUID = "3cc15e37fb48e406f08400b57e712a26"
+```
 
 **Related**: [Blueprint](Blueprint) · [CPP-Generator](CPP-Generator)

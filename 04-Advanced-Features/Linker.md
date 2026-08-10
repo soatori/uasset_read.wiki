@@ -28,4 +28,14 @@ post_load() → Stage 4: resolve references
 | `template_object` | UObjectInstance | CDO reference |
 | `dependencies` | List[UObjectInstance] | Dependency list |
 
+## Linker Diagnostics
+
+The linker collects diagnostics during parsing:
+
+- `diagnostics` — List of diagnostic entries
+- `_diagnostics` — BoundedEventBuffer for truncation tracking
+- `diagnostics_dropped_count` — Aggregated truncation count
+
+These are merged into `ParseResult.diagnostics` via `_cleanup_archive_diagnostics()`.
+
 **Related**: [Pipeline](../02-Architecture/Pipeline) · [Serializers](../03-Core-Modules/Serializers)

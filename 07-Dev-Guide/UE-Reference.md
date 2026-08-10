@@ -19,6 +19,8 @@ Every parsing logic must be traceable to UE C++ source definitions.
 | `UEdGraph` | `Engine/Classes/EdGraph/EdGraph.h` | `graph/` |
 | `Kismet VM` | `Engine/Private/Kismet/ScriptStack.cpp` | `kismet/` |
 | `FPakFile` | `PakFile/Public/IPlatformFilePak.h` | `pak/` |
+| `UFunction` | `CoreUObject/Public/UObject/Function.h` | `kismet/ufunction_reader.py` |
+| `FField` | `Core/Public/UObject/Field.h` | `kismet/native_fields.py` |
 
 ## Version Mapping
 
@@ -30,6 +32,7 @@ Every parsing logic must be traceable to UE C++ source definitions.
 | 1003 | UE 5.3 | Optional resources |
 | 1004 | UE 5.4 | LWC complete |
 | 1010 | UE 5.4+ | Script serialization offset |
+| 1011 | UE 5.4+ | Serialization-control byte threshold |
 | 1015 | UE 5.6 | Verse Cells |
 
 ### UE4
@@ -57,5 +60,14 @@ Every parsing logic must be traceable to UE C++ source definitions.
 | `MAX_EXPORT_COUNT` | 1,000,000 | Max export entries |
 | `MAX_PROPERTY_COUNT` | 10,000 | Property iteration limit |
 | `MAX_FSTRING_LENGTH` | 10 MB | Max FString length |
+
+## UFunction GUIDs (#77)
+
+| GUID | Purpose |
+|------|---------|
+| `3f74fccf8044b043df14919373201d17` | Framework custom-version |
+| `3cc15e37fb48e406f08400b57e712a26` | Core custom-version |
+| `86181d60844f64acded316aad6c7ea0d` | Fortnite custom-version |
+| `22d5549cbe4f26a846072194d082b461` | Release custom-version |
 
 **Related**: [Constraints](../01-Getting-Started/Constraints) · [Pipeline](../02-Architecture/Pipeline)

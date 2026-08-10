@@ -16,7 +16,9 @@ parsers/
 ├── asset_registry_parser.py       # AssetRegistry tag parser
 ├── binary_or_native_handlers.py   # Binary/native property serialization
 ├── utils.py                       # Shared utilities
-└── asset_types/                   # 30 specialized asset type parsers
+└── asset_types/                   # 30+ specialized asset type parsers
+    ├── niagara_node.py            # Niagara node pin decoding (#521 #525)
+    └── ...
 ```
 
 ## Basic Type Parsers

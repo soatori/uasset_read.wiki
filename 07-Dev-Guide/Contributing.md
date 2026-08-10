@@ -27,6 +27,13 @@ python -m pytest tests/ -v --cov=uasset_read  # With coverage
 python -m pytest tests/ -v -m integration     # Integration tests
 ```
 
+## Test Infrastructure
+
+- **`tests/`** — Benchmark tests (5 files) + sample tests (`tests/samples/`)
+- **`tests/temp/`** — Experimental, temporary, and non-benchmark tests (not collected by CI)
+- **`temp/`** — Scripts, intermediate output, debug logs, test artifacts (non-test files relocated from `tests/temp/` in #515)
+- **`tests/samples/`** — `.uasset` sample files only (no Python test code)
+
 ## CodeGraph Usage
 
 | Question | Tool |

@@ -13,7 +13,7 @@ PackageFileSummary    NameTable    ImportMap    ExportMap
         ↓ Serialization
 PropertyTag    PropertyParser    TypeMappings
         ↓ Property Parsing
-BlueprintParser    GraphParser    PackageLinker    KismetDecompiler
+BlueprintParser    GraphParser    PackageLinker    KismetDecompiler    UFunctionReader
         ↓ IR Construction
 PackageIR → ExportIR → GraphIR → NodeIR → PinIR
         ↓ Rendering
@@ -73,16 +73,36 @@ IR → Renderer → Output
 - Format dispatch via `RENDERER_REGISTRY`
 - JSON and Markdown renderers available
 
+## Pipeline Consolidation (#458)
+
+The pipeline was consolidated in task #458:
+
+- **`pipeline/core.py`** — Canonical location for `parse_package()`, `parse_uasset_with_linker()`, `parse_package_lazy()`
+- **`parse_uasset.py`** — Thin re-export shim for backward compatibility
+- **`_cleanup_archive_diagnostics()`** — Moved from `parse_uasset.py` to `pipeline/core.py`
+
+```python
+# parse_uasset.py is now a re-export shim:
+from uasset_read.pipeline.core import (
+    parse_package,
+    parse_uasset,
+    parse_uasset_with_linker,
+    parse_package_lazy,
+    _cleanup_archive_diagnostics,
+)
+```
+
 ## Module Responsibilities
 
 | Layer | Path | Responsibility |
 |-------|------|----------------|
 | Binary Reading | `archive.py` | FArchive binary reader |
-| Package Management | `package.py`, `parse_uasset.py` | Package bundling, Provider abstraction |
+| Package Management | `package.py` | Package bundling, Provider abstraction |
 | Version Management | `versioning.py` | VersionContainer, EUEVersion |
 | Type Mapping | `mappings.py` | UE type mapping (.usmap/.jmap) |
 | Pipeline | `pipeline/` | Parsing pipeline orchestration: stages, memory, error handling |
-| Core API | `core/` | parse_single / parse_batch / diff_single |
+| Core API | `pipeline/core.py` | Canonical parse lifecycle (#458 consolidation) |
+| Entry Shim | `parse_uasset.py` | Re-export shim for backward compatibility (#458) |
 | Serializers | `serializers/` | Summary/Import/Export/PropertyTag |
 | Parsers | `parsers/` | 40+ property type parsers |
 | Data Models | `models/` | UEdGraph/Node/Pin, ParseResult |
@@ -90,7 +110,7 @@ IR → Renderer → Output
 | Renderers | `renderers/` | JSON/Markdown output |
 | Blueprint | `blueprint/` | Variable/transform/component extraction |
 | Graph | `graph/` | Execution/data flow tracing |
-| Kismet | `kismet/` | Bytecode decompilation |
+| Kismet | `kismet/` | Bytecode decompilation, UFunction script reader |
 | Linker | `link/` | Two-phase object graph reconstruction |
 
 **Related**: [FArchive](FArchive) · [IR](IR) · [Parsers](../03-Core-Modules/Parsers)

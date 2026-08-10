@@ -16,7 +16,7 @@ Complete public API reference for `uasset_read` (~400 symbols).
 | `ParseConfig` | class | Parse configuration |
 | `LogConfig` | class | Logging configuration |
 | `parse_package` | function | Parse package with provider |
-| `parse_uasset` | function | Low-level uasset parser |
+| `parse_uasset` | function | Low-level uasset parser (re-export shim #458) |
 | `parse_uasset_with_linker` | function | Parse with linker support |
 | `ProjectLogSession` | class | Project logging session |
 | `configure_project_logging` | function | Configure project logging |
@@ -191,6 +191,17 @@ Complete public API reference for `uasset_read` (~400 symbols).
 | `KismetDecompiledResult` | Decompiled result |
 | `StructuredControlFlow` | Structured control flow |
 | `StructuredBlock` | Structured block |
+
+### UFunction Reader (#77)
+
+**Module**: `uasset_read.kismet.ufunction_reader`
+
+| Symbol | Description |
+|--------|-------------|
+| `UFunctionScriptResult` | Result of UFunction script reading |
+| `UE5_SERIALIZATION_CONTROL_VERSION` | Version threshold constant |
+| `FRAMEWORK_GUID` | Framework custom-version GUID |
+| `CORE_GUID` | Core custom-version GUID |
 
 ## Linker
 

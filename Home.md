@@ -25,7 +25,7 @@
 
 - [[Blueprint]] — Blueprint variable/transform/component/metadata extraction
 - [[Graph]] — Execution/data flow tracing and chain building
-- [[Kismet]] — Kismet bytecode decompilation pipeline
+- [[Kismet]] — Kismet bytecode decompilation pipeline, UFunction script reader
 - [[Linker]] — Package linker (two-phase object graph reconstruction)
 - [[CPP-Generator]] — C++ skeleton generation
 

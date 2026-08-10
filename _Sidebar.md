@@ -38,3 +38,8 @@
 - [Testing](07-Dev-Guide/Testing)
 - [Public API](07-Dev-Guide/Public-API)
 - [UE Reference](07-Dev-Guide/UE-Reference)
+
+### Recent Updates
+- UFunction script reader (#77)
+- Pipeline consolidation (#458)
+- Test infrastructure reorganization (#515)

@@ -35,4 +35,14 @@ except ErrorContext as e:
 
 In tolerant mode (default), parse errors are caught and recorded in `StatusInfo` rather than raising exceptions. Use `--strict` to disable tolerant mode.
 
+## UFunction Failure Contracts (#77)
+
+When UFunction script decoding fails, the parser preserves:
+
+- `parse_status` — Set to appropriate `ExportParseStatus` enum value
+- `failure_reason` — Human-readable description of the failure
+- `diagnostics` — Bytecode-level diagnostic information
+
+This ensures partial results are always available even when scripts cannot be fully decompiled.
+
 **Related**: [Pipeline](../02-Architecture/Pipeline) · [Models](Models)

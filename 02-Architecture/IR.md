@@ -38,5 +38,16 @@ PackageIR
 - Resolves `FPackageIndex` cross-references
 - Builds function-graph structure
 - Handles safe fallback on graph construction errors
+- UFunction failure contracts (#77) — Preserves failure diagnostics when Kismet scripts fail to decode
+
+## UFunction Failure Contracts (#77)
+
+When UFunction script decoding fails, the IR preserves:
+
+- `parse_status` — Set to appropriate `ExportParseStatus` enum value
+- `failure_reason` — Human-readable description of the failure
+- `diagnostics` — Bytecode-level diagnostic information
+
+This ensures partial results are always available even when scripts cannot be fully decompiled.
 
 **Related**: [Pipeline](Pipeline) · [Renderers](../06-Output/Renderers) · [Models](../03-Core-Modules/Models)

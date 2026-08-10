@@ -46,6 +46,12 @@
 | `read_fmember_reference` | Read member reference |
 | `create_node_from_archive` | Create node from archive |
 
+## Graph Helpers
+
+| Function | Description |
+|----------|-------------|
+| `read_ftext_fstring` | Read FText/FString with shared decode logic (#521) |
+
 ## PropertyTag Reading
 
 | Function | Description |
