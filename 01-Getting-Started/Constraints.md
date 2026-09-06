@@ -1,34 +1,78 @@
 # Constraints
 
-## Core Constraints
+> **Status: current (`0.6.0-dev`) limitations, separated from target
+> constraints.** The design that set the target architecture is
+> `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
+> repository.
+
+## Current Limitations
+
+These describe what `0.6.0-dev` actually does today.
+
+| Limitation | Detail |
+|---|---|
+| **Editor-saved / uncooked assets are the strong path** | Cooked packages strip graph data, so blueprint graphs and Kismet bodies degrade. Payload data is inline in every tracked sample. |
+| **`legacy` package layout only** | No Zen package support: `FZenPackageSummary` has no matches anywhere in `src/`. The `layout` field can only ever be `"legacy"` today. |
+| **Loose files only** | No `.pak` reader, no IoStore `.utoc` / `.ucas` reader, no container filesystem. `SourceInfo.kind` declares `loose / pak / iostore / memory`, but the document path produces only `loose` (`parse_package_document` builds a `FileSource`); `memory` exists as a lower-level `MemorySource` used by tests, and `pak` / `iostore` are never produced. |
+| **No payload extraction** | The `payloads` section is always empty. The `extract_payload` agent tool always returns `code="PAYLOAD_EXTRACTION_DEFERRED"` with `available_ids=[]` and reads no bytes. |
+| **Unversioned properties are not implemented as designed** | `_handle_unversioned_properties()` (`parsers/property_parser.py`) only decodes them when a mapping file supplies the schema; otherwise it returns `None` and parsing falls back, marking the export `opaque_unversioned`. There is no `SchemaProvider` at all in `src/` — not even an interface. |
+| **Read-only** | No `.uasset` writer exists; writer support requires a separate approved design. |
+| **No C++ output** | No `cpp_gen/` package, no C++ skeleton generation. Blueprint variables and decompiled Kismet are readable, but not as generated C++. |
+| **No parent-asset resolution** | Parent chains are not followed; `super_ref` is reported, not resolved into another package's document. |
+| **Handler coverage is explicit, not implied** | Unhandled classes surface through `coverage[].status` (`present` / `partial` / `missing` / `unsupported`) rather than failing the parse. |
+| **Fixture gaps cap what is proven** | `tests/samples/manifest.json` tracks 54 samples with 7 recorded gaps, including `zen_package`, `pak_container`, `iostore_container`, `sidecar_files` and `curve_table` (`unversioned_properties` is `unknown`). Untested paths are not guaranteed. |
+| **Output is versioned but not frozen** | `format_version: "2.0"` is emitted; the contract-stability freeze described in `docs/designs/2026-08-31-v2-contract-stability.md` in the main repository is not yet emitted. |
+
+### Not limitations, but commonly mistaken for them
+
+- **VarType decoding is implemented.** Blueprint `VarType` is decoded as
+  `FEdGraphPinType` and appears as `semantic.variables[].type`
+  (`pin_category`, `pin_subcategory`). There is no literal `VarType` key.
+- **Kismet decompilation is implemented** and wired into v2
+  (`v2/package/legacy.py` → `kismet/decompile_bridge.py`), reported under
+  coverage feature `blueprint.kismet`.
+- **There is no view or object-selection flag in the CLI.** `view`, `sections`,
+  `roles`, `classes`, `fields`, `offset` and `object_ids` are Python-side
+  parameters of `project_document()` / `parse_package_document()`.
+
+## Target Constraints
+
+These are design invariants the architecture commits to; some are already
+enforced, others are still to be built.
 
 | Constraint | Description |
-|------------|-------------|
-| **Uncooked assets only** | Cooked assets have their graph data stripped — only unbaked/editor-saved assets are supported |
-| **Read-only** | Parsing only, no modification or writing of `.uasset` files |
-| **Zero runtime dependencies** | No third-party packages added to `dependencies` (PAK optional deps in `optional-dependencies`) |
-| **UE source required** | Format understanding must trace back to UE C++ source code; guessing binary formats is prohibited |
-| **No pip install** | Direct script execution (`python run.py`); `pip install -e .` is prohibited |
-| **Temporary files in `temp/`** | Scripts, intermediate output, debug logs, test artifacts go in `temp/` |
-| **Minimal implementation** | Implement in the simplest way possible; avoid over-abstraction |
+|---|---|
+| **Package-first** | Preserve every export; `bIsAsset` is a role, not a filter |
+| **Legacy/Zen split** | Separate binary readers converge on one object model — legacy reader exists, Zen reader does not |
+| **Tagged/unversioned split** | Separate property readers converge on one value model — tagged exists, unversioned is mapping-driven only |
+| **Bounded reads** | Validate ranges, counts, recursion, allocations and response size |
+| **Structured diagnostics** | Library code returns diagnostics and does not configure process-global logging |
+| **Cross-platform Python** | Python 3.10+ on Windows, Linux and macOS without fixed local paths |
+| **Minimal dependencies** | Standard library first; optional capabilities fail explicitly when unavailable |
+| **Read-only first milestone** | Writer support requires a separate approved design |
+| **One output envelope** | Domain semantics live under an object, never as a new top-level format |
+| **Large payloads referenced** | Payload bytes are referenced and extracted on demand, not embedded by default |
 
-## v0.5.1+ Constraints
+## Repository Rules Enforced By CI
 
-| Constraint | Description |
-|------------|-------------|
-| **Unified state model** | All output formats use `success | partial | failed` |
-| **Export-level status validation** | `parse_status` must be an `ExportParseStatus` enum value |
-| **UE-style loading lifecycle** | Execution order: `link() → preload(idx) × N → post_load()` |
-| **Class serialization strategy** | Registered via `class_serialization_strategy.py`, no hardcoded class name checks |
-| **Payload offset default** | Uses `SerialOffset/SerialSize` (aligns with UE LinkerLoad.cpp:4793) |
-| **Opaque class marking** | `OPAQUE_CLASS_PAYLOAD` must set both instance and export `parse_status` |
-| **No backward compatibility** | APIs may be freely refactored without maintaining legacy compatibility layers |
-| **Dead code cleanup** | Remove dead code in the same commit; no deprecated markers or transition periods |
+`master` is checked by the `directory-compliance` job in
+`.github/workflows/ci.yml` in the main repository, which **fails the build** if
+a tracked path matches a forbidden pattern. Allowed on `master`:
 
-## Branch & Commit Rules
+- `src/uasset_read/` — core source
+- `.github/workflows/` — CI
+- `README.md`, `README.zh-CN.md`, `CLAUDE.md`, `LICENSE`
+- `pytest.ini`, `tests/`
+- `.claude/rules/`
+- `docs/formats/`, `docs/designs/`, `docs/reference/`
 
-- `develop` — Daily development
-- `master` — Release branch (only `src/`, CI, README, `CLAUDE.md`, `pytest.ini`, `run.py`, `tests/`)
-- Commit format: `<type>: <description>` where type is `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `release`
+Forbidden (these must not be committed to `master`): `wiki/`, `docs/guides/`,
+`docs/superpowers/`, `docs/reports/`, `scripts/`, `temp/`,
+`.claude/workflows/`, `.claude/agents/`, `docs/mcp-config/`.
 
-**Related**: [Overview](Overview) · [Contributing](../07-Dev-Guide/Contributing)
+Note what is **not** in the allowed list any more: there is no `run.py`, and
+`docs/plans/` is not permitted on `master`.
+
+## Related
+
+[[01-Getting-Started/Overview|Overview]] · [[01-Getting-Started/Quick-Start|Quick-Start]] · [[07-Dev-Guide/Contributing|Contributing]]

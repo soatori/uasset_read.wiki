@@ -1,49 +1,148 @@
 # uasset_read Wiki
 
-> Python parser for Unreal Engine `.uasset` files — v0.5.5
+> Pure-Python parser for Unreal Engine `.uasset` / `.umap` packages — **v0.6.0-dev**.
 
-## Getting Started
+> **Status: this Wiki describes the current v2 implementation.** The
+> package-first refactor is *implemented*, not a proposal: one `PackageDocument`
+> per package, **every export stays addressable** in `objects[]`, and there is a
+> single output contract — `format: "uasset_read.package"`,
+> `format_version: "2.0"`. The v1 pipeline, the renderer system and Semantic
+> JSON 1.x are **deleted**. The design that defined the architecture is
+> `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
+> repository — it is authoritative for *target* shape only, never proof that
+> something is implemented.
 
-- [[Overview]] — Project positioning, core capabilities, version history
-- [[Quick-Start]] — Installation, CLI, Python API
-- [[Constraints]] — Key limitations and requirements
+Every page in this Wiki labels its claims as **current**, **target**,
+**historical** or **superseded**. Where a page and `src/` disagree, `src/` and
+`tests/` win.
 
-## Architecture
+## Quick facts
 
-- [[Pipeline]] — Full parsing pipeline (FArchive → Parsers → Linker → IR → Renderers)
-- [[FArchive]] — Binary reader layer
-- [[IR]] — Intermediate representation (PackageIR / ExportIR / GraphIR)
+| Item | Details |
+|---|---|
+| Version | `0.6.0-dev` · Python 3.10+ · zero runtime dependencies |
+| Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
+| CLI entry point | `python -m uasset_read` — **there is no `run.py`** |
+| Library entry point | `parse_package_document()` → `PackageDocument` |
+| Public surface | `uasset_read.__all__` == `['__version__', 'LogConfig', 'parse_package_document', 'ParseError', 'FArchive']` |
+| Output | one JSON envelope: `format: "uasset_read.package"`, `format_version: "2.0"` |
+| Package layouts | `legacy` only (`zen` is target) |
+| Sources | 99 Python files under `src/uasset_read/`; top-level subpackages `kismet`, `models`, `parsers`, `serializers`, `v2` |
+| Tests | `python -m pytest -q` over `tests/` — see [[07-Dev-Guide/Testing|Testing]] for current counts |
 
-## Core Modules
+## Try it
 
-- [[Parsers]] — 40+ property type parsers
-- [[Serializers]] — Package summary, import/export maps, PropertyTag
-- [[Models]] — Data models (UEdGraph / Node / Pin / ParseResult)
-- [[Exceptions]] — Exception hierarchy
+```bash
+python -m uasset_read --version
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth package
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --output out.json
+```
 
-## Advanced Features
+```python
+from uasset_read import parse_package_document
 
-- [[Blueprint]] — Blueprint variable/transform/component/metadata extraction
-- [[Graph]] — Execution/data flow tracing and chain building
-- [[Kismet]] — Kismet bytecode decompilation pipeline, UFunction script reader
-- [[Linker]] — Package linker (two-phase object graph reconstruction)
-- [[CPP-Generator]] — C++ skeleton generation
+doc = parse_package_document("tests/samples/BP_CombatCharacter.uasset")
+print(doc.package.layout)   # legacy
+print(len(doc.objects))     # every export is preserved, not only bIsAsset ones
+```
 
-## Container Systems
+`PackageDocument` is a data model with **no `to_dict()` method** — JSON comes
+from `v2/projection.project_document()`, which is also where `view`
+(`semantic` / `raw` / `debug`) and per-object selection become available. The
+CLI has 21 flags and **no** view switch; [[06-Output/CLI|CLI]] lists them verbatim and
+[[01-Getting-Started/Quick-Start|Quick-Start]] walks through both interfaces.
 
-- [[PAK]] — .pak file format (FPakInfo / FPakEntry / compression / encryption)
-- [[IoStore]] — IoStore container support
-- [[Raw-Files]] — JSON/INI/LocRes/Audio raw file parsing
+## Current capabilities
 
-## Output
+- **Package-first document** — `bIsAsset` adds an `asset` *role*; it never
+  filters other objects out of `objects[]`.
+- **Binary reader layer** — `FArchive` with byte-order handling, bounded reads
+  and validated counts at trust boundaries.
+- **Tagged property parsing** — depth-gated (`package` / `object` / `asset` /
+  `decode`).
+- **Semantic handlers** — 21 handler classes in `v2/handlers.py` covering the
+  Blueprint family, DataTable/StringTable, Texture, Sound, Material family,
+  Skeleton/Mesh/Physics, Niagara and animation types; each reports explicit
+  `coverage` status.
+- **Blueprint deep decode** at `depth="decode"` — graphs, nodes and pins,
+  variables whose `VarType` is decoded as `FEdGraphPinType`, and **Kismet
+  bytecode decompilation**. Both are implemented; they are not pending work.
+- **Structured diagnostics** — `severity` / `code` / `message` / `stage` /
+  `effect` in the document rather than process-global logging or crashes.
+- **Agent tools** — `inspect_package`, `list_objects`, `get_object`,
+  `list_dependencies`, `get_diagnostics`, `extract_payload` (the last one is a
+  stub, see below).
 
-- [[CLI]] — Complete CLI reference
-- [[Renderers]] — Renderer architecture (IRenderer ABC / registry)
-- [[Formatters]] — Deprecated formatters (migration guide)
+## Superseded — deleted with the v1 pipeline
 
-## Developer Guide
+`core/`, `semantic/`, `renderers/`, `pipeline/`, `link/`, `graph/`,
+`blueprint/`, `cpp_gen/`, `ir_builder.py`, `run.py`; the renderer registry;
+graph IR (`PackageIR`, `ExportIR`, `GraphIR`, `NodeIR`, `PinIR` — there is no
+`models/ir.py`); Semantic JSON 1.x and Markdown output; the entry points
+`parse_single`, `parse_batch`, `diff_single`, `list_formats`,
+`build_semantic_ir`; and the retired CLI flags `--legacy-json`, `--markdown`,
+`--list-formats`, `--diff`, `--batch` (they are rejected, not silently
+ignored). [[06-Output/Renderers|Renderers]] and [[04-Advanced-Features/Linker|Linker]] are kept as **historical** records of
+what was removed.
 
-- [[Contributing]] — Development standards, Git workflow, CodeGraph usage
-- [[Testing]] — Test guide, markers, quantity limits
-- [[Public-API]] — Complete public API reference (~400 symbols)
-- [[UE-Reference]] — UE source code reference guide
+Animation IR (`models/ir_anim.py`) is the one IR that is still **current**.
+
+## Not implemented (target)
+
+| Capability | State |
+|---|---|
+| Zen package reader | target — no `FZenPackageSummary` support in `src/` |
+| `.pak` container reading | target — no reader in `src/` |
+| IoStore `.utoc` / `.ucas` | target — no reader in `src/` |
+| Raw JSON / INI / LocRes / audio file parsers | target — not part of the package path |
+| Unversioned properties | partial — mapping-driven only; there is **no `SchemaProvider`** anywhere in `src/` |
+| External container payload extraction | deferred — `payloads` is always empty and `extract_payload` always returns `code="PAYLOAD_EXTRACTION_DEFERRED"` with `available_ids=[]`, reading no bytes |
+| C++ skeleton generation | target — no `cpp_gen/` |
+| Parent-asset resolution | target — `super_ref` is reported, never resolved into another document |
+| Macro / execution-graph expansion | target — nodes are recognised, not expanded |
+| `.uasset` writer | out of scope for the read-only milestone — needs a separate approved design |
+
+Full list, plus the fixture gaps that cap what is proven: [[01-Getting-Started/Constraints|Constraints]].
+
+## Wiki map
+
+**Getting Started**
+- [[01-Getting-Started/Overview|Overview]] — positioning, current capabilities, version history
+- [[01-Getting-Started/Quick-Start|Quick-Start]] — install, CLI, Python API
+- [[01-Getting-Started/Constraints|Constraints]] — current limitations vs target constraints
+
+**Architecture**
+- [[02-Architecture/Pipeline|Pipeline]] — the v2 package-first pipeline (current)
+- [[02-Architecture/FArchive|FArchive]] — binary reader layer (current)
+- [[02-Architecture/IR|IR]] — graph IR superseded; animation IR current
+
+**Core Modules**
+- [[03-Core-Modules/Parsers|Parsers]] — property stream parsing and asset-type readers
+- [[03-Core-Modules/Serializers|Serializers]] — header, tables, property tags, graph binaries
+- [[03-Core-Modules/Models|Models]] — data models under `models/`
+- [[03-Core-Modules/Exceptions|Exceptions]] — exception and diagnostics types
+
+**Advanced Features**
+- [[04-Advanced-Features/Blueprint|Blueprint]] — Blueprint decoding in the v2 layer (current)
+- [[04-Advanced-Features/Graph|Graph]] — graph reading at `depth="decode"` (current)
+- [[04-Advanced-Features/Kismet|Kismet]] — bytecode decompilation and UFunction script reader (current)
+- [[04-Advanced-Features/Linker|Linker]] — v1 two-phase linker (**historical**, module deleted)
+- [[04-Advanced-Features/CPP-Generator|CPP-Generator]] — C++ skeleton generation (**target**, not implemented)
+
+**Container Systems** — all **target / unimplemented**, format background only
+- [[05-Container-Systems/PAK|PAK]] · [[05-Container-Systems/IoStore|IoStore]] · [[05-Container-Systems/Raw-Files|Raw-Files]]
+
+**Output**
+- [[06-Output/CLI|CLI]] — the live `--help` surface, 21 flags (current)
+- [[06-Output/Output-Format|Output-Format]] — `PackageDocument` v2 envelope (current)
+- [[06-Output/Formatters|Formatters]] — the projection layer in `v2/projection.py` (current)
+- [[06-Output/Renderers|Renderers]] — v1 renderer system (**historical**, deleted)
+
+**Developer Guide**
+- [[07-Dev-Guide/Public-API|Public-API]] — the five public names and their signatures
+- [[07-Dev-Guide/Testing|Testing]] — test suite and markers
+- [[07-Dev-Guide/Contributing|Contributing]] — repository rules and workflow
+- [[07-Dev-Guide/UE-Reference|UE-Reference]] — tracing format facts to Unreal Engine source
+
+Start with [[01-Getting-Started/Overview|Overview]] if you are evaluating the library, [[01-Getting-Started/Quick-Start|Quick-Start]] if
+you want to run it, and [[07-Dev-Guide/Public-API|Public-API]] if you are integrating it.

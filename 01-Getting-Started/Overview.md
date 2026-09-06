@@ -1,43 +1,109 @@
 # Project Overview
 
-> **uasset_read** is a pure Python parser for Unreal Engine `.uasset` files, enabling AI agents and developers to read blueprints, asset data, and graph structures without launching the UE editor. It focuses on **uncooked/editor-saved** assets.
+> **Status: current (`0.6.0-dev`).** The package-first v2 architecture is the
+> implementation, not a proposal: it is the only parse path in the CLI, the
+> Python API and the agent tools. The v1 pipeline and Semantic JSON 1.x have
+> been deleted. The design that defined the move remains in
+> `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
+> repository.
+
+> **uasset_read** is a pure-Python parser for Unreal Engine `.uasset` files that
+> lets AI agents and developers read blueprints, asset data and graph structure
+> without launching the UE editor. It focuses on **uncooked / editor-saved**
+> assets.
 
 ## Basic Information
 
 | Item | Details |
 |------|---------|
-| Version | `0.5.5` · Python 3.10+ · Zero runtime dependencies |
-| Build System | Direct script (`python run.py`) · src layout |
-| Source Files | 188+ Python files across 22+ subpackages |
-| Supported Assets | 30 specialized asset types + Blueprint/Map general parsing |
-| Containers | Filesystem / PAK / IoStore |
+| Version | `0.6.0-dev` · Python 3.10+ · zero runtime dependencies |
+| Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
+| Build system | src layout; entry point `python -m uasset_read` (there is no `run.py`) |
+| Source size | 99 Python files under `src/uasset_read/`, 5 top-level subpackages: `kismet`, `models`, `parsers`, `serializers`, `v2` |
+| Output contract | `format: "uasset_read.package"`, `format_version: "2.0"` |
+| Asset handlers | 21 handler classes in `v2/handlers.py`; 18 modules in `parsers/asset_types/` |
+| Containers | **loose files on the filesystem only** (`.pak` / `.utoc` / `.ucas` are target) |
+| Package layouts | `legacy` only; `zen` is target (no `FZenPackageSummary` support in `src/`) |
 
-## Core Capabilities
+## Core Capabilities (current)
 
-- **Binary Parsing** — Complete FArchive serialization pipeline, byte-order swapping, mmap large file optimization
-- **Blueprint Extraction** — Variables, transforms, components, metadata, execution flow, data flow
-- **Kismet Decompilation** — Bytecode → AST → C++ code translation, structured control flow with CFG analysis
-- **UFunction Script Reader** — Serialized UFunction script decoding with versioned FField layouts (#77)
-- **Object Linker** — Two-phase object graph reconstruction, cross-package reference resolution
-- **IR Intermediate Representation** — Unified data structure layer (PackageIR/ExportIR/GraphIR/NodeIR/PinIR)
-- **Renderer System** — 2 auto-registered renderers (JSON/Markdown), dispatched via RENDERER_REGISTRY
-- **Container Support** — PAK (AES decryption, LZ4/Zstd compression), IoStore containers
-- **Core API** — `parse_single`, `parse_batch`, `diff_single`, `list_formats` pure function entry points
+- **Package-first document** — one `PackageDocument` per package; every export
+  stays addressable in `objects[]`. `bIsAsset` adds an `asset` **role**; it never
+  filters other objects out.
+- **Binary parsing** — `FArchive` serialisation pipeline, byte-order handling,
+  bounded reads and validated counts at binary trust boundaries.
+- **Tagged properties** — parsed at `depth="object"` with bounded slices.
+- **Semantic handlers** — per-domain decoding for DataTable, StringTable,
+  Texture, Sound, Skeleton, Mesh, Material family, Niagara, physics, animation
+  and the Blueprint family; each reports explicit coverage.
+- **Blueprint deep decode** at `depth="decode"` — graphs, nodes and pins;
+  declaration and SCS components; variables whose `VarType` is decoded into
+  `FEdGraphPinType` (visible as `semantic.variables[].type`), plus **Kismet
+  bytecode decompilation** (`semantic.functions[]` with `function_name`,
+  `signature`, `bytecode_status`).
+- **Kismet subsystem** — `src/uasset_read/kismet/`: bytecode extraction, jump
+  analysis, a translation pass, UFunction script reading and a decompile bridge
+  into v2.
+- **Structured diagnostics** — every parse returns diagnostics with `severity`,
+  `code`, `message`, `stage` and `effect`; the library does not crash on
+  recoverable problems and does not configure process-global logging.
+- **Projection** — `view` (`semantic` / `raw` / `debug`) × `depth`
+  (`package` / `object` / `asset` / `decode`), with `offset` / `limit` /
+  `max_bytes` budgets that report what they dropped.
+- **Agent tools** — `inspect_package`, `list_objects`, `get_object`,
+  `list_dependencies`, `get_diagnostics`, `extract_payload` (deferred, see
+  below).
+- **Animation IR** — `models/ir_anim.py` (`AnimBlueprintIR`, `AnimSequenceIR`,
+  `AnimMontageIR`, `AnimNotifyIR`, `BakedStateMachineIR` and friends) is live
+  and used by the four `parsers/asset_types/anim_*.py` modules.
+
+## Removed (superseded — do not expect these)
+
+The v1 pipeline was deleted, and with it: `core/`, `semantic/`, `renderers/`,
+`pipeline/`, `link/`, `graph/`, `blueprint/`, `ir_builder.py`, `cpp_gen/` and
+`run.py`; the Semantic 1.x JSON format; the renderer registry
+(`RENDERER_REGISTRY`); graph IR (`PackageIR`, `ExportIR`, `GraphIR`, `NodeIR`,
+`PinIR` — `models/ir.py` no longer exists); and the old entry points
+`parse_single`, `parse_batch`, `diff_single`, `list_formats`,
+`build_semantic_ir`. The two-phase object linker is gone as a separate layer;
+relations are now part of the package document.
+
+The public API is now `parse_package_document` plus `ParseError`, `FArchive` and
+`LogConfig` (`uasset_read.__all__` lists exactly those and `__version__`).
+
+## Deferred, not implemented (target)
+
+| Capability | State |
+|---|---|
+| Zen package reader | target — no Zen samples in `tests/samples/` (fixture gap `zen_package`) |
+| `.pak` container reading | target — no reader in `src/` |
+| IoStore `.utoc` / `.ucas` | target — no reader in `src/` |
+| Payload extraction | deferred — `payloads` is always empty; `extract_payload` returns `PAYLOAD_EXTRACTION_DEFERRED` and reads no bytes |
+| Unversioned properties | partial — mapping-driven `.usmap` path in `parsers/property_parser.py` only; there is **no `SchemaProvider`** in `src/` at all, not even an interface |
+| C++ skeleton generation | not implemented — `cpp_gen/` does not exist |
+| Parent-asset resolution | not implemented |
 
 ## Architecture Evolution
 
-| Version | Architecture | Description |
-|---------|-------------|-------------|
-| ≤ 0.3.8 | ParseResult → Exporter → Output | Exporters access ParseResult directly |
-| 0.4.1 | ParseResult → IR Builder → PackageIR → Renderers → Output | IR layer introduced |
-| 0.5.0 | Core/Extras layered architecture | Streamlined public API |
-| **0.5.5** | Pipeline consolidation + UFunction reader | Pipeline core consolidation (#458), UFunction script reader (#77) |
+| Version | Architecture | Status |
+|---------|-------------|--------|
+| ≤ 0.3.8 | ParseResult → Exporter → Output | historical |
+| 0.4.1 | ParseResult → IR Builder → PackageIR → Renderers → Output | historical |
+| 0.5.0 | Core/Extras layered architecture | historical |
+| 0.5.5 | Pipeline consolidation + UFunction reader | historical (pipeline itself since deleted) |
+| **0.6.0-dev** | **Package-first `PackageDocument` → projection → JSON** | **current** |
 
 ## Key Constraints
 
-- **Uncooked/editor-saved assets only** — Cooked assets have their graph data stripped
-- **Read-only** — Parsing only, no modification or writing
-- **Zero runtime dependencies** — No third-party packages in dependencies
-- **Must reference UE source code** — Format understanding traced back to UE C++ source
+- **Uncooked / editor-saved assets only** — cooked packages strip graph data.
+- **Read-only** — there is no `.uasset` writer; writer support needs a separate
+  approved design.
+- **Zero runtime dependencies** — standard library first; optional capabilities
+  fail explicitly.
+- **Format facts trace to UE source** — see [[07-Dev-Guide/UE-Reference|UE-Reference]].
 
-**Related**: [Quick-Start](Quick-Start) · [Constraints](Constraints) · [Pipeline](../02-Architecture/Pipeline)
+Full list, including what is target rather than current: [[01-Getting-Started/Constraints|Constraints]].
+
+## Related
+
+[[01-Getting-Started/Quick-Start|Quick-Start]] · [[01-Getting-Started/Constraints|Constraints]] · [[02-Architecture/Pipeline|Pipeline]] · [[06-Output/CLI|CLI]] · [[06-Output/Output-Format|Output-Format]]

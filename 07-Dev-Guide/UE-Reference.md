@@ -1,73 +1,124 @@
 # UE Source Code Reference
 
-Every parsing logic must be traceable to UE C++ source definitions.
+> **Status: current as a format-reference page.** Every parsing decision must be
+> traceable to UE C++ source. The engine paths below are relative to your own
+> Unreal Engine source root — they are deliberately not absolute, because no
+> committed documentation should hardcode a developer's checkout. Verify them
+> against the engine version you are targeting before relying on them.
 
 ## Core Principles
 
 - ❌ Wrong: read binary → guess → implement
 - ✅ Correct: look up UE source → understand struct → implement
+- External parsers and third-party reports are corroboration, never proof.
+  Where a behaviour is only corroborated, say so in the code comment.
 
-## UE Class Mapping
+## UE Class → local module mapping
 
-| UE Class | Source Location | Module |
-|----------|----------------|--------|
-| `FArchive` | `Core/Public/Serialization/Archive.h` | `archive.py` |
-| `FPackageFileSummary` | `CoreUObject/Public/UObject/PackageFileSummary.h` | `serializers/` |
-| `FLinkerLoad` | `CoreUObject/Private/UObject/LinkerLoad.cpp` | `link/linker.py` |
-| `FPropertyTag` | `CoreUObject/Public/UObject/PropertyTag.h` | `serializers/` |
-| `UBlueprint` | `Engine/Classes/Engine/Blueprint.h` | `blueprint/` |
-| `UEdGraph` | `Engine/Classes/EdGraph/EdGraph.h` | `graph/` |
-| `Kismet VM` | `Engine/Private/Kismet/ScriptStack.cpp` | `kismet/` |
-| `FPakFile` | `PakFile/Public/IPlatformFilePak.h` | `pak/` |
-| `UFunction` | `CoreUObject/Public/UObject/Function.h` | `kismet/ufunction_reader.py` |
-| `FField` | `Core/Public/UObject/Field.h` | `kismet/native_fields.py` |
+The local column names modules that exist in this build. The v1 `link/`,
+`blueprint/`, `graph/`, `pak/` and `iostore/` modules this page once pointed at
+**were removed with the v1 pipeline and never had container readers**.
 
-## Version Mapping
+| UE Class | UE source location | Local module (verified) |
+|----------|--------------------|-------------------------|
+| `FArchive` | `Runtime/Core/Public/Serialization/Archive.h` | `src/uasset_read/archive.py` |
+| `FPackageFileSummary` | `Runtime/CoreUObject/Public/UObject/PackageFileSummary.h` | `src/uasset_read/serializers/package_summary.py` |
+| `FPropertyTag` | `Runtime/CoreUObject/Public/UObject/PropertyTag.h` | `src/uasset_read/serializers/property_tags.py` |
+| linker / export-import load path | `Runtime/CoreUObject/Private/UObject/LinkerLoad.cpp` | `src/uasset_read/v2/package/legacy.py` (no `link/` module) |
+| `UBlueprint` | `Runtime/Engine/Classes/Engine/Blueprint.h` | `src/uasset_read/v2/handlers.py` (`BlueprintFamilyHandler`) |
+| `UEdGraph` | `Runtime/Engine/Classes/EdGraph/EdGraph.h` | `src/uasset_read/v2/blueprint_graph.py`, `src/uasset_read/serializers/graph*.py` |
+| Kismet VM / bytecode | `Runtime/CoreUObject` script serialization | `src/uasset_read/kismet/` |
+| `UFunction` script | `Runtime/CoreUObject/Public/UObject/Script.h` | `src/uasset_read/kismet/ufunction_reader.py` |
+| `FField` | `Runtime/Core/Public/UObject/Field.h` | `src/uasset_read/kismet/native_fields.py` |
+| `FPakFile` | `Runtime/PakFile/Public/IPlatformFilePak.h` | **not implemented** — no `.pak` reader exists |
+| IoStore TOC | `Runtime/CoreUObject/Public/IO/IoStoreOnDemand*` / `IIoContainerHeader` | **not implemented** — no `.utoc` / `.ucas` reader exists |
+
+## Version mapping
+
+Values verified against `src/uasset_read/constants.py`; the constant name is the
+authoritative label, so this table lists both.
 
 ### UE5
 
-| Value | UE Version | Feature |
-|-------|-----------|---------|
-| 1000 | UE 5.0 | LWC baseline |
-| 1003 | UE 5.3 | Optional resources |
-| 1004 | UE 5.4 | LWC complete |
-| 1010 | UE 5.4+ | Script serialization offset |
-| 1011 | UE 5.4+ | Serialization-control byte threshold |
-| 1015 | UE 5.6 | Verse Cells |
+| Value | Constant | Note |
+|-------|----------|------|
+| 1000 | `UE5_VERSION_MIN` | UE5 baseline (`ObjectVersion.h` INITIAL_VERSION) — **not** the LWC gate |
+| 1001 | `UE5_NAMES_REFERENCED_FROM_EXPORT_DATA` | |
+| 1002 | `UE5_PAYLOAD_TOC` | |
+| 1003 | `UE5_OPTIONAL_RESOURCES` | Optional resources |
+| 1004 | `UE5_LARGE_WORLD_COORDINATES` | LWC |
+| 1005 | `UE5_REMOVE_OBJECT_EXPORT_PACKAGE_GUID` | |
+| 1006 | `UE5_TRACK_OBJECT_EXPORT_IS_INHERITED` | |
+| 1007 | `UE5_FSOFTOBJECTPATH_REMOVE_ASSET_PATH_FNAMES` | `FTopLevelAssetPath` replaces FName asset path |
+| 1008 | `UE5_ADD_SOFTOBJECTPATH_LIST` | |
+| 1009 | `UE5_DATA_RESOURCES` | |
+| 1010 | `UE5_SCRIPT_SERIALIZATION_OFFSET` | Script serialization offset |
+| 1011 | `UE5_PROPERTY_TAG_EXTENSION` | Also the gate used as `UE5_SERIALIZATION_CONTROL_VERSION` in `kismet/ufunction_reader.py` |
+| 1014 | `UE5_METADATA_SERIALIZATION_OFFSET` | |
+| 1015 | `UE5_VERSE_CELLS` | Verse Cells |
+| 1016 | `UE5_PACKAGE_SAVED_HASH` | |
+| 1018 | `UE5_IMPORT_TYPE_HIERARCHIES` | |
 
 ### UE4
 
-| Value | UE Version | Feature |
-|-------|-----------|---------|
-| 516 | UE 4.23 | Localization ID |
-| 518 | UE 4.25 | Searchable names |
-| 520 | UE 4.27 | Non-outer import |
+| Value | Constant | Note |
+|-------|----------|------|
+| 384 | `UE4_ADD_STRING_ASSET_REFERENCES_MAP` | |
+| 516 | `UE4_ADDED_PACKAGE_SUMMARY_LOCALIZATION_ID` | Localization id |
+| 518 | `UE4_ADDED_PACKAGE_OWNER` | Package owner (this page previously mislabelled 518 as searchable names) |
+| 520 | `UE4_NON_OUTER_PACKAGE_IMPORT` | Non-outer package import |
 
-## Package Flags
+### Legacy file-version gates
+
+`UE4_LEGACY_VERSIONS = {-3, -4, -5}`,
+`UE5_LEGACY_VERSIONS = {-6, -7, -8, -9}` with `UE5_LEGACY_VERSION = -9` for
+UE5.6+ files; the supported set is their union (see `constants.py`). A Zen /
+`.uasset` package is detected by a **non-negative** version int at offset 4,
+which the legacy reader path does not implement.
+
+## Package flags
+
+Verified in `src/uasset_read/constants.py`:
 
 | Flag | Value | Description |
 |------|-------|-------------|
-| `PKG_Cooked` | `0x200` | Cooked (data stripped) |
-| `PKG_UnversionedProperties` | `0x2000` | Unversioned properties |
-| `PKG_FilterEditorOnly` | `0x80000000` | Filter editor-only |
+| `PKG_Cooked` | `0x00000200` | Package is cooked |
+| `PKG_UnversionedProperties` | `0x00002000` | Uses unversioned property serialization |
+| `PKG_FilterEditorOnly` | `0x80000000` | Editor-only data filtered out |
 
-## Safety Constants
+Unversioned properties are **not** fully supported: there is no
+`SchemaProvider` in `src/` at all — not even an interface — and the only
+current path is the partial mapping-driven `.usmap` decode in
+`src/uasset_read/parsers/property_parser.py`.
+
+## Safety constants
+
+Verified in `src/uasset_read/constants.py` — these bound every count read from
+an untrusted header:
 
 | Constant | Value | Description |
 |----------|-------|-------------|
-| `MAX_NAME_COUNT` | 10,000,000 | Max name table entries |
-| `MAX_IMPORT_COUNT` | 1,000,000 | Max import entries |
-| `MAX_EXPORT_COUNT` | 1,000,000 | Max export entries |
-| `MAX_PROPERTY_COUNT` | 10,000 | Property iteration limit |
-| `MAX_FSTRING_LENGTH` | 10 MB | Max FString length |
+| `MAX_NAME_COUNT` | `10_000_000` | Max name table entries |
+| `MAX_IMPORT_COUNT` | `1_000_000` | Max import entries |
+| `MAX_EXPORT_COUNT` | `1_000_000` | Max export entries |
+| `MAX_PROPERTY_COUNT` | `10_000` | Property loop limit |
+| `MAX_FSTRING_LENGTH` | `10_000_000` | Max FString length (UTF-8/UTF-16) |
 
-## UFunction GUIDs (#77)
+## Custom-version GUIDs
 
-| GUID | Purpose |
-|------|---------|
-| `3f74fccf8044b043df14919373201d17` | Framework custom-version |
-| `3cc15e37fb48e406f08400b57e712a26` | Core custom-version |
-| `86181d60844f64acded316aad6c7ea0d` | Fortnite custom-version |
-| `22d5549cbe4f26a846072194d082b461` | Release custom-version |
+Defined in `src/uasset_read/versioning.py` (not in the Kismet reader, which
+imports them):
 
-**Related**: [Constraints](../01-Getting-Started/Constraints) · [Pipeline](../02-Architecture/Pipeline)
+| Constant | GUID | Purpose |
+|----------|------|---------|
+| `FRAMEWORK_GUID` | `3f74fccf8044b043df14919373201d17` | Framework custom-version |
+| `CORE_GUID` | `3cc15e37fb48e406f08400b57e712a26` | Core custom-version |
+| `FORTNITE_GUID` | `86181d60844f64acded316aad6c7ea0d` | Fortnite main-branch custom-version; also matched in `v2/package/legacy.py` for the StringTable dev-notes gate (`_FORTNITE_ADD_DEV_NOTES = 260`) |
+| `RELEASE_GUID` | `22d5549cbe4f26a846072194d082b461` | Release custom-version |
+
+Related Kismet gates in `kismet/ufunction_reader.py`:
+`UE5_SERIALIZATION_CONTROL_VERSION = 1011`,
+`FRAMEWORK_REMOVE_UFIELD_NEXT_VERSION = 29`, `CORE_FPROPERTIES_VERSION = 4`.
+
+**Related**: [[01-Getting-Started/Constraints|Constraints]] · [[02-Architecture/Pipeline|Pipeline]] ·
+[[02-Architecture/FArchive|FArchive]]

@@ -1,4 +1,6 @@
-## uasset_read v0.5.5
+## uasset_read v0.6.0-dev
+
+*package-first v2 · `python -m uasset_read`*
 
 ### Getting Started
 - [Overview](01-Getting-Started/Overview)
@@ -8,7 +10,7 @@
 ### Architecture
 - [Pipeline](02-Architecture/Pipeline)
 - [FArchive](02-Architecture/FArchive)
-- [IR](02-Architecture/IR)
+- [IR](02-Architecture/IR) *(graph IR superseded)*
 
 ### Core Modules
 - [Parsers](03-Core-Modules/Parsers)
@@ -20,26 +22,22 @@
 - [Blueprint](04-Advanced-Features/Blueprint)
 - [Graph](04-Advanced-Features/Graph)
 - [Kismet](04-Advanced-Features/Kismet)
-- [Linker](04-Advanced-Features/Linker)
-- [CPP Generator](04-Advanced-Features/CPP-Generator)
+- [Linker](04-Advanced-Features/Linker) *(historical)*
+- [CPP Generator](04-Advanced-Features/CPP-Generator) *(target)*
 
-### Container Systems
+### Container Systems *(target / unimplemented)*
 - [PAK](05-Container-Systems/PAK)
 - [IoStore](05-Container-Systems/IoStore)
 - [Raw Files](05-Container-Systems/Raw-Files)
 
 ### Output
 - [CLI](06-Output/CLI)
-- [Renderers](06-Output/Renderers)
+- [Output Format](06-Output/Output-Format)
 - [Formatters](06-Output/Formatters)
+- [Renderers](06-Output/Renderers) *(historical)*
 
 ### Developer Guide
-- [Contributing](07-Dev-Guide/Contributing)
-- [Testing](07-Dev-Guide/Testing)
 - [Public API](07-Dev-Guide/Public-API)
+- [Testing](07-Dev-Guide/Testing)
+- [Contributing](07-Dev-Guide/Contributing)
 - [UE Reference](07-Dev-Guide/UE-Reference)
-
-### Recent Updates
-- UFunction script reader (#77)
-- Pipeline consolidation (#458)
-- Test infrastructure reorganization (#515)

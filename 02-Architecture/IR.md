@@ -1,53 +1,95 @@
 # IR (Intermediate Representation)
 
-The IR layer decouples parsing from rendering. Renderers receive `PackageIR` only and never access `ParseResult` directly.
+> **Status: superseded as a layer, with one live exception.** The graph IR layer this page documented — `PackageIR`, `ExportIR`, `GraphIR`, `NodeIR`, `PinIR`, plus `models/ir.py` and `ir_builder.py` — **has no class definitions and no module in `src/` any more**; it was deleted with the v1 pipeline. There is no IR Builder converting "serialization models to presentation models", and no renderer consuming an IR. What survives is (a) the serialization models, (b) the animation IR in `models/ir_anim.py`, and (c) the v2 object model that replaced graph IR. Do not treat the hierarchy below as current.
 
-## IR Hierarchy
+## What replaced graph IR (current)
+
+v2 projects binary → object records → output document, with no presentation-IR hop:
 
 ```
-PackageIR
-├── PackageHeaderIR          # Summary, version, flags
-├── ExportIR[]               # Per-export data
-│   ├── ExportRawIR          # Raw binary data
-│   ├── GraphIR[]            # Blueprint graphs
-│   │   ├── NodeIR[]         # Graph nodes
-│   │   │   └── PinIR[]      # Node pins
-│   ├── BlueprintIR          # Blueprint metadata
-│   │   ├── VariableIR[]     # Variables
-│   │   ├── BlueprintFunctionIR[]   # Functions
-│   │   └── BlueprintEventIR[]      # Events
-│   └── DecompiledFunctionIR[]      # Kismet decompilation
-│       └── ExecutionChainIR[]      # Execution chains
-├── ImportIR[]               # Import references
-├── LinkerSummaryIR          # Linker summary
-├── HexViewEntryIR[]         # Hex view entries
-└── DebugIR                  # Debug information
+PackageDocument                      v2/document.py
+├── PackageInfo, SourceInfo, Summary  v2/document.py
+└── ObjectRecord[]                    v2/object_model.py
+    ├── ObjectStatus                  parse / semantic state
+    ├── CoverageEntry[]                feature-level present|partial|missing|unsupported
+    ├── Region                         serial_region offset+size
+    ├── semantic: dict                 filled by run_handlers()   v2/handlers.py
+    └── properties / properties_summary
 ```
 
-## Key Design Principles
+`ObjectRecord` is the model class; its wire shape is the schema def `ObjectEntry` in `docs/designs/contract/package_document_v2.schema.json` in the main repository. Verified field lists:
 
-1. **Presentation model** — `models/ir.py` uses simplified str-typed fields for renderers
-2. **Serialization model** — `models/core.py` preserves UE's original types (int, enum)
-3. **GUID normalization** — All Node/Pin GUIDs normalized to 32-char lowercase hex
-4. **Renderer isolation** — Renderers never access `ParseResult` directly
+- `ObjectRecord`: `table_index, name, class_name, class_ref, outer_ref, super_ref, template_ref, flags, roles, serial_region, status, properties, semantic, coverage`
+- `PackageDocument`: `package, objects, relations, dependencies, diagnostics, summary, depth`
 
-## IR Builder
+Where the old hierarchy used to carry structure, v2 carries typed references: relations are `Relation` with a 9-value `kind` enum (`outer_of, class_of, generated_class_of, default_object_of, template_of, super_of, depends_on, preload_of, references`), and cross-references are resolved into `ObjectRef`/`class_ref`/`outer_ref`/`super_ref`/`template_ref` on the record rather than during an IR build pass.
 
-`ir_builder.py` transforms `ParseResult` (or `LinkerParseResult`) into `PackageIR`:
+## Live IR-style layer: animation IR (current)
 
-- Resolves `FPackageIndex` cross-references
-- Builds function-graph structure
-- Handles safe fallback on graph construction errors
-- UFunction failure contracts (#77) — Preserves failure diagnostics when Kismet scripts fail to decode
+`src/uasset_read/models/ir_anim.py` is present and imported by four current asset-type parsers. It defines:
 
-## UFunction Failure Contracts (#77)
+| Class | Consumed by |
+|-------|-------------|
+| `AnimBlueprintIR` | `parsers/asset_types/anim_blueprint.py` |
+| `AnimSequenceIR` | `parsers/asset_types/anim_sequence.py` |
+| `AnimMontageIR` | `parsers/asset_types/anim_montage.py` |
+| `AnimNotifyIR` | `parsers/asset_types/anim_common.py` (+ the three above) |
+| `BakedStateMachineIR`, `BakedStateIR`, `BakedTransitionIR`, `BakedExitTransitionIR` | `parsers/asset_types/anim_blueprint.py` |
 
-When UFunction script decoding fails, the IR preserves:
+So "all IR has been removed" is **false**: animation IR is current, graph IR is not.
 
-- `parse_status` — Set to appropriate `ExportParseStatus` enum value
-- `failure_reason` — Human-readable description of the failure
-- `diagnostics` — Bytecode-level diagnostic information
+## Serialization models (current)
 
-This ensures partial results are always available even when scripts cannot be fully decompiled.
+`models/core.py` holds direct mappings of the UE binary format — Blueprint pins, nodes, graph containers, member references — preserving UE native types (`int` direction, nested `FEdGraphPinType` objects). The serializers layer constructs them when reading from the archive. Its former companion `models/ir.py` (str-typed presentation models) no longer exists; `models/core.py`'s own module docstring records that removal.
 
-**Related**: [Pipeline](Pipeline) · [Renderers](../06-Output/Renderers) · [Models](../03-Core-Modules/Models)
+`_guid_hex()` in `v2/handlers.py:1277` keeps the old GUID normalization rule alive inside v2: a decoded Guid struct (`A`/`B`/`C`/`D` int32 fields) serialises to 32 lowercase hex characters.
+
+## UFunction script failure contract (current form)
+
+The failure diagnostics described below under *#77* used field names that **do not exist** in `src/` (`parse_status` on an IR node, `failure_reason`, `ExportParseStatus`). The real, current contract lives in `kismet/ufunction_reader.py`:
+
+```python
+class FunctionScriptReadResult:            # ufunction_reader.py:90
+    status: Literal["extracted", "no_script", "failed"]
+    serialized_script: bytes
+    bytecode_buffer_size: int
+    serialized_script_size: int
+    native_fields: list[NativeFieldDeclaration]
+    failure: FunctionScriptFailure | None
+
+class FunctionScriptFailure:               # ufunction_reader.py:53
+    error_code, error_message, function_name, export_index,
+    class_name, package_offset, export_offset, bytecode_buffer_size
+```
+
+Per-function decompilation output is `KismetDecompiledResult` (`kismet/result.py:51`) — `function_name, signature, local_variables, cpp_code, expressions, bytecode_source, bytecode_status, translation_status, parameters, return_type` — with provenance classified by `infer_bytecode_confidence(bytecode_status, logic_source)` (`kismet/result.py:32`) and validated by `_validate_status_pair()`. Partial results are still preserved when a script cannot be decoded; the vocabulary above is what to cite, not `parse_status`/`failure_reason`.
+
+`local_variables` is documented in the dataclass as *currently unpopulated* — do not present it as filled.
+
+## Historical: the deleted graph IR hierarchy (superseded)
+
+The structure below is the v1 hierarchy, retained only for recognition. **None of these class names have definitions in `src/`**, and there is no `models/ir.py` or `ir_builder.py`:
+
+```
+PackageIR                        (deleted)
+├── PackageHeaderIR              (deleted)
+├── ExportIR[]                   (deleted)
+│   ├── ExportRawIR              (deleted)
+│   ├── GraphIR[]                (deleted)
+│   │   ├── NodeIR[]             (deleted)
+│   │   │   └── PinIR[]          (deleted)
+│   ├── BlueprintIR              (deleted — the live AnimBlueprintIR is unrelated)
+│   │   ├── VariableIR[]         (deleted)
+│   │   ├── BlueprintFunctionIR[] (deleted)
+│   │   └── BlueprintEventIR[]   (deleted)
+│   └── DecompiledFunctionIR[]   (deleted)
+│       └── ExecutionChainIR[]   (deleted)
+├── ImportIR[]                   (deleted)
+├── LinkerSummaryIR              (deleted)
+├── HexViewEntryIR[]             (deleted — the live class is `HexViewEntry`, debug.py:17)
+└── DebugIR                      (deleted)
+```
+
+`build_package_ir()` / `ir_builder.py` (which resolved `FPackageIndex` cross-references and normalised GUIDs) is gone with it; cross-reference resolution now happens while building `ObjectRecord`s, and GUID formatting in `_guid_hex()`. The "renderer isolation — renderers never access `ParseResult`" principle is doubly obsolete: `renderers/` is deleted and `ParseResult` does not exist in `src/`.
+
+**Related**: [[02-Architecture/Pipeline|Pipeline]] · [[06-Output/Renderers|Renderers]] · [[03-Core-Modules/Models|Models]]

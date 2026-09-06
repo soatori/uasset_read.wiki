@@ -1,100 +1,124 @@
-# Renderer System
+# Renderer System (Historical)
 
-Renderers receive `PackageIR` (Intermediate Representation) without directly accessing `ParseResult`, achieving complete decoupling between parsing and output.
+> **Status: historical / superseded — this system no longer exists in the code.**
+> Nothing on this page is runnable against `v0.6.0-dev`, and nothing here is
+> usage guidance. The renderer layer was deleted together with the v1 pipeline.
+>
+> Verified absence in `src/`: `src/uasset_read/renderers/` is not a directory,
+> and the names `RENDERER_REGISTRY`, `IRenderer`, `RenderOptions`,
+> `MarkdownRenderer`, `JSONRenderer`, `register_renderer`, `get_renderer`,
+> `list_formats` and `build_package_ir` return **zero matches**.
+>
+> For what output actually is now, read [[06-Output/Output-Format|Output-Format]] and [[06-Output/Formatters|Formatters]];
+> for how to invoke it, read [[06-Output/CLI|CLI]].
 
-## Architecture
+## Removal Record
 
-```
-ParseResult → build_package_ir() → PackageIR → Renderer → Output String
-                                          ↓
-                                  RENDERER_REGISTRY
-                                  ├── json
-                                  └── markdown
-```
+The deletion is executed fact, not a target:
 
-## Core Classes
+- `docs/designs/2026-08-31-v1-retirement-plan.md` in the main repository carries a
+  dated execution record: the frozen retirement contract was executed in
+  **Phase 6 (issue #621)**, and `semantic/`, `renderers/`, `pipeline/`,
+  `ir_builder.py`, `core/`, `link/` disappeared from `src/`. That document marks
+  its own "two pipelines coexist" sections as historical snapshots.
+- **Markdown rendering was closed as `wontfix`** (§5 decision record, dated
+  2026-09-05, of the same document). All three old output capabilities were
+  closed that way: Semantic 1.x JSON (`semantic/`, `--legacy-json`) because the
+  v2 `uasset_read.package` schema fully replaces it; Markdown rendering
+  (`renderers/markdown_renderer.py`, `--markdown`) because it belonged to the
+  deprecated legacy output format; the format registry
+  (`core.list_formats`, `--list-formats`) because one format leaves nothing to
+  list. The only v2 output is `PackageDocument` JSON.
+- `--markdown`, `--legacy-json`, `--list-formats`, `--diff` and `--batch` are
+  **retired flags** that now abort with
+  `... was removed together with the v1 pipeline ...`. See [[06-Output/CLI|CLI]].
+- `--batch` and `--diff` are handled differently from the three rows above:
+  those **flags** are retired and error out, while §5 records the underlying
+  batch/diff *workflow capabilities* as deferred pending a separate product
+  decision. Neither status makes a retired flag usable today.
+- `docs/designs/README.md` in the main repository records the remaining
+  **Gate C doc-sync** item precisely because wiki pages presented this deleted
+  layer as current. This page's historical framing is that correction; do not
+  re-add usage instructions to it.
 
-### IRenderer
+## What The Layer Was (v0.5.x and earlier)
 
-```python
-class IRenderer(ABC):
-    @abstractmethod
-    def render(self, ir: PackageIR, options: RenderOptions) -> str:
-        """Render PackageIR to a string."""
+Historical description, reproduced from earlier revisions of this page which
+documented the then-current v0.5.5 output path. Every symbol named in this
+section is **deleted**; none can be imported today.
 
-    @property
-    @abstractmethod
-    def format_name(self) -> str:
-        """The format name handled by this renderer."""
-```
+Renderers were a plugin layer that consumed `PackageIR` (the v1 intermediate
+representation) rather than `ParseResult`, so parsing and output were decoupled:
 
-### RenderOptions
-
-```python
-@dataclass
-class RenderOptions:
-    verbose: bool = False
-    include_schema: bool = False
-    include_function_graphs: bool = False
-    linker_result: LinkerParseResult | None = None
-```
-
-### Registry
-
-```python
-RENDERER_REGISTRY: dict[str, type[IRenderer]] = {}
-
-def register_renderer(format_name: str, renderer_class: type[IRenderer]) -> None:
-    """Register a renderer."""
-
-def get_renderer(format_name: str) -> IRenderer:
-    """Get a renderer instance."""
-
-def list_formats() -> list[str]:
-    """Return all registered format names."""
-```
-
-## Registered Renderers
-
-| Format | Class | File | Description |
-|--------|-------|------|-------------|
-| `json` | `JSONRenderer` | `json_renderer.py` | Structured JSON output |
-| `markdown` | `MarkdownRenderer` | `markdown_renderer.py` | Markdown + Mermaid |
-
-## Usage
-
-### Via Core API (Recommended)
-
-```python
-from uasset_read import parse_single, list_formats
-
-output = parse_single("MyBlueprint.uasset", format="json")
-print(list_formats())  # ['json', 'markdown']
+```text
+ParseResult
+    ├── build_package_ir() → PackageIR → MarkdownRenderer → Markdown String
+    └── build_semantic_ir() → SemanticIR → render_semantic_json() → JSON String
 ```
 
-### Direct Renderer Usage
+Documented shapes, as they were:
 
-```python
-from uasset_read.renderers import get_renderer, list_formats
-from uasset_read.renderers.base import RenderOptions
-from uasset_read.ir_builder import build_package_ir
-from uasset_read import parse_uasset
+| Element | Historical role |
+|---------|----------------|
+| `IRenderer` (ABC) | `render(ir, options) -> str` plus a `format_name` property |
+| `RenderOptions` (dataclass) | `verbose`, `indent`, `include_schema`, `output_level` (`"standard"` / `"debug"`), `hex_view` |
+| `MarkdownRenderer` | the only registered renderer, format name `markdown`, in `renderers/markdown_renderer.py`; Markdown + Mermaid |
+| `RENDERER_REGISTRY` | format-name → renderer-class mapping, listed through `core.list_formats` / `--list-formats` (both gone) |
+| `formatters/` | the previous revision of this page recorded it as already emptied in v0.5.x, with its functionality moved into `renderers/`; no such directory exists in `src/` |
+| JSON path | **not** a renderer — produced by the `semantic/` pipeline via `render_semantic_json()` (also deleted) |
 
-result = parse_uasset("MyBlueprint.uasset")
-ir = build_package_ir(result)
-renderer = get_renderer("markdown")
-options = RenderOptions(verbose=True)
-output = renderer.render(ir, options)
-```
+There is deliberately **no runnable example in this section.** The old examples
+on this page fail at import time; each of these was re-checked against
+`v0.6.0-dev`:
 
-## Auto-Registration
+| Historical call | Result today |
+|-----------------|--------------|
+| `import uasset_read.renderers` / `.formatters` / `.semantic` / `.core` / `.pipeline` / `.ir_builder` | `ModuleNotFoundError` |
+| `from uasset_read import parse_single` | `ImportError` (not in `__all__`, not defined) |
+| `parse_single("MyBlueprint.uasset", format="markdown")` | unreachable — `parse_single` does not exist |
 
-Renderers are automatically registered on import:
+## Then → Now
 
-```python
-# src/uasset_read/renderers/__init__.py
-from . import json_renderer        # Auto-registers "json"
-from . import markdown_renderer    # Auto-registers "markdown"
-```
+| Deleted (historical) | Nearest current mechanism |
+|----------------------|---------------------------|
+| Format registry + `get_renderer("markdown")` | none — there is exactly one output format, no registry and no pluggable interface |
+| `MarkdownRenderer` → Markdown + Mermaid | nothing; Markdown output is `wontfix` and does not exist |
+| `render_semantic_json()` / Semantic JSON 1.x (`format: "uasset_read.asset_semantic"`) | `project_document()` + `json.dumps()` → `uasset_read.package` `format_version "2.0"` |
+| `PackageIR`, `SemanticIR`, `build_package_ir()`, `build_semantic_ir()`, `ir_builder.py` | `PackageDocument` of `ObjectRecord`s (`v2/document.py`, `v2/object_model.py`) |
+| `RenderOptions.output_level` `"standard"` / `"debug"` | the projection `view` axis `semantic` / `raw` / `debug` (different mechanism, similar intent) |
+| `RenderOptions.hex_view` | library-level `FArchive.enable_hex_view()` / `get_hex_view_entries()` in `src/uasset_read/archive.py`; off by default, no CLI flag, not enabled by any v2 parse path |
+| `RenderOptions.include_schema` | no counterpart; property descriptions live in `objects[].properties` / `properties_summary` |
+| `parse_single(path, format=...)` | `parse_package_document(file_path, *, tolerant, mappings_path, game, depth, object_ids)` |
+| `--markdown`, `--list-formats` | retired flags that error out |
 
-**Related**: [IR](../02-Architecture/IR) · [CLI](CLI)
+`src/uasset_read/models/ir_anim.py` is **current** and defines animation IR
+(`AnimBlueprintIR`, `AnimSequenceIR`, `AnimMontageIR`, `AnimNotifyIR`,
+`BakedStateMachineIR`, `BakedStateIR`, `BakedTransitionIR`,
+`BakedExitTransitionIR`) used by the `parsers/asset_types/anim_*.py` modules.
+That is an internal parse model for the v2 handlers, **not** the deleted
+graph/`PackageIR` presentation layer — "IR is gone" is not a correct claim, and
+neither is "the renderer system is gone but IR renders it".
+
+## Why It Was Removed
+
+The renderer layer existed to serve a v1 model that selected one primary export
+and rendered it into a chosen text format. The retirement decision (§5 of
+`docs/designs/2026-08-31-v1-retirement-plan.md` in the main repository) records
+the reason in its own words: those output formats are deprecated as a whole, the
+v2 `uasset_read.package` schema replaces them completely, and with exactly one
+format left a registry has nothing to list. The package-first model keeps every
+export in `objects[]`, lets `bIsAsset` add a role instead of choosing a winner,
+and reduces "presentation" to a projection over one model — see [[06-Output/Formatters|Formatters]].
+
+The removal was executed as one atomic change with no half-deleted state left
+behind (§3 Gate B item 3 of the same document), and `--legacy-json` exits with an
+explicit unsupported error rather than silently falling back (Gate B item 2).
+Gate C additionally requires that README and wiki downgrade every Semantic 1.x
+output description to historical — the rule this page exists to satisfy.
+
+## Related
+
+- [[06-Output/Output-Format|Output-Format]] — **current**: the `uasset_read.package` 2.0 envelope
+- [[06-Output/Formatters|Formatters]] — **current**: the projection layer that replaced rendering
+- [[06-Output/CLI|CLI]] — **current**: flag surface, including the retired v1 flags
+- [[02-Architecture/IR|IR]] — architecture page for the intermediate representations

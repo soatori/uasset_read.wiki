@@ -1,39 +1,111 @@
 # Blueprint Parsing
 
-**Module path**: `blueprint/`
+> **Status: current, but there is no `blueprint/` module.** Blueprint decoding
+> lives in the v2 layer: `v2/handlers.py` (`BlueprintFamilyHandler`),
+> `v2/blueprint_graph.py` and `v2/package/legacy.py`. The module path
+> `blueprint/` and its documented functions were removed with the v1 pipeline;
+> they are **historical**.
 
-Extracts blueprint variables, transforms, components, and metadata.
+Names below appeared on this page and have **zero occurrences in `src/`**, so
+they must not be used as imports: `extract_blueprint_variables`,
+`extract_blueprint_metadata`, `parse_component_transform`,
+`extract_component_transforms`, `BlueprintVariable`, `BlueprintMetadata`.
 
-## Core API
+## How blueprint assets are handled today (current)
 
-### extract_blueprint_variables
+Two handler registrations cover the family
+(`src/uasset_read/v2/handlers.py`):
+
+| Registered classes | feature / role | Coverage prefix |
+| --- | --- | --- |
+| `Blueprint`, `BlueprintGeneratedClass` | `blueprint` | `blueprint.*` |
+| `AnimBlueprint`, `AnimBlueprintGeneratedClass` | `anim_blueprint` | `anim_blueprint.*` |
+
+Both are instances of `BlueprintFamilyHandler`. Detail depends on `depth`
+(`package` → `object` → `asset` → `decode`); the semantic block below is
+produced at decode depth.
 
 ```python
-extract_blueprint_variables(properties: List[PropertyValue]) -> List[BlueprintVariable]
+from uasset_read import parse_package_document
+
+doc = parse_package_document("BP_CombatCharacter.uasset", depth="decode")
 ```
 
-### extract_blueprint_metadata
-
-```python
-extract_blueprint_metadata(export, archive, import_map, export_map, name_map, summary, linker, graphs) -> Tuple[BlueprintMetadata, str]
+```
+python -m uasset_read BP_CombatCharacter.uasset --depth decode
 ```
 
-### parse_component_transform
+## `semantic` output
 
-```python
-parse_component_transform(properties: List[PropertyValue]) -> Dict[str, Any]
+| Key | Content | Verified source |
+| --- | --- | --- |
+| `name`, `kind` | the blueprint's own name and the handler classification (e.g. `"blueprint"`) | `v2/handlers.py` |
+| `blueprint_type` | the export's class name as classified by the handler | `v2/handlers.py` |
+| `declaration` | `parent_class`, `interfaces`, and declared `functions[{id, name}]` | `_extract_declaration` |
+| `variables` | `UBlueprint.NewVariables` (`FBPVariableDescription`), each `{name, guid, type}` with **`VarType` decoded from `FEdGraphPinType`** into `type.pin_category` / `type.pin_subcategory` | `_extract_variables` |
+| `components` | SCS components as `{id, name, type, parent}` | `_extract_components` |
+| `graphs` | flattened graph / node / pin structure | `v2/blueprint_graph.py` — see [[04-Advanced-Features/Graph|Graph]] |
+| `truncated_graphs` | `true` when any graph hit a node or pin cap | `v2/handlers.py` |
+| `state_machines` | AnimBlueprint family only (`_kind == "anim_blueprint"`) | `v2/handlers.py` |
+| `functions` | decompiled Kismet bodies (`function_name`, `signature`, `cpp_code`, `bytecode_status`, `translation_status`) | `kismet/decompile_bridge.py` — see [[04-Advanced-Features/Kismet|Kismet]] |
+
+**`VarType` typing and Kismet decompilation are implemented**, not planned.
+They are exercised by `tests/test_blueprint_decode.py in the main repository`.
+Do not move them onto any "not migrated" list.
+
+Verified output from the tracked fixture (`--depth decode`), which is what the
+row above means in practice — `BP_CombatCharacter.uasset` yields 29 variables,
+e.g.:
+
+```json
+{"name": "Max HP", "guid": "93fb6715470c3fe8213691a7745d6b81",
+ "type": {"pin_category": "real", "pin_subcategory": "double"}}
 ```
 
-## Variable Extraction
+Graph `kind` is finalised from data, not guessed: graphs listed in
+`FunctionGraphs` become `"function"`, graphs whose name contains `"State"`
+become `"state_machine"`, otherwise `"unknown"`
+(`_finalize_graph_kinds`).
 
-- **Primary path**: Parse `FBPVariableDescription` from `UBlueprint.NewVariables`
-- **Fallback path**: Infer types by iterating properties
+### Two `functions` keys, deliberately different
+
+- `semantic.declaration.functions` — declared functions, `{id, name}` only.
+- `semantic.functions` — decompiled Kismet bodies for the same asset.
+
+## Variable extraction: one path, not two
+
+This page previously claimed a "fallback path" that infers variable types by
+iterating properties. That is **not** what the code does:
+`_extract_variables` reads the `NewVariables` property and returns an empty list
+when it is absent or malformed. There is no type-inference fallback in v2.
+
+Consequence: an asset without `NewVariables` (typically cooked, or a
+non-`UBlueprint` export) yields `variables: []` rather than guessed types.
 
 ## Components
 
-```python
-extract_components(export_map, import_map) -> List[Dict]
-extract_component_transforms(export_properties, component_name) -> Dict
-```
+Current component records carry `id`, `name`, `type` and `parent` — that is the
+whole set. **No transform data is extracted**: `parse_component_transform` and
+`extract_component_transforms` do not exist, and no component position/rotation
+output is produced today.
 
-**Related**: [Graph](Graph) · [Kismet](Kismet)
+## Not implemented (target)
+
+| Capability | Status |
+| --- | --- |
+| C++ skeleton generation | target — see [CPP-Generator](CPP-Generator) |
+| Parent-asset resolution (loading the parent blueprint's package) | target |
+| Macro / execution-graph expansion | target — see [[04-Advanced-Features/Graph|Graph]] |
+| Unversioned property schemas (`SchemaProvider`) | target — no such name exists in `src/`; only a partial mapping-driven `.usmap` path in `parsers/property_parser.py` |
+| Zen-layout packages | target — no Zen reader; all 54 tracked samples are legacy layout |
+
+## Data models that are current
+
+The serialization-side graph models still exist, in
+`src/uasset_read/models/core.py`: `FEdGraphPinType`, `UEdGraphPin`,
+`UEdGraphNode`, `UEdGraph`, `FMemberReference`. These are direct UE binary
+mappings consumed by `v2/blueprint_graph.py`; they are not a presentation layer.
+
+## Related
+
+[[04-Advanced-Features/Graph|Graph]] · [[04-Advanced-Features/Kismet|Kismet]] · [CPP-Generator](CPP-Generator) · [[02-Architecture/Pipeline|Pipeline]]

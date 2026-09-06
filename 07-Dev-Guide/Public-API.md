@@ -1,331 +1,230 @@
 # Public API Reference
 
-Complete public API reference for `uasset_read` (~400 symbols).
+> **Status: current — v2, `uasset_read` 0.6.0-dev.** The public surface is
+> exactly the five names in `uasset_read.__all__`. Everything else in the
+> package is internal and carries no stability promise. The v1 functions this
+> page used to document (`parse_single`, `parse_batch`, `diff_single`,
+> `list_formats`) and the `semantic/`, `renderers/`, `blueprint/`, `graph/`,
+> `link/`, `pak/`, `iostore/`, `bulk/`, `objects/` modules **were removed with
+> the v1 pipeline and do not exist in `src/`** — see
+> [Removed with v1](#removed-with-the-v1-pipeline-historical).
+>
+> Target architecture: `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md`
+> in the main repository. That document is a design, not an implemented API list.
 
-## Core API
+## Public surface
 
-**Module**: `uasset_read`
+`uasset_read.__all__`:
 
-| Symbol | Type | Description |
-|--------|------|-------------|
-| `parse_single` | function | Parse a single `.uasset` file |
-| `parse_batch` | function | Batch parse directory of `.uasset` files |
-| `diff_single` | function | Compare two `.uasset` files |
-| `list_formats` | function | List available output formats |
-| `BatchResult` | class | Batch parse result container |
-| `ParseConfig` | class | Parse configuration |
-| `LogConfig` | class | Logging configuration |
-| `parse_package` | function | Parse package with provider |
-| `parse_uasset` | function | Low-level uasset parser (re-export shim #458) |
-| `parse_uasset_with_linker` | function | Parse with linker support |
-| `ProjectLogSession` | class | Project logging session |
-| `configure_project_logging` | function | Configure project logging |
-| `project_logging_session` | function | Context manager for logging |
-| `shutdown_project_logging` | function | Shutdown project logging |
-| `ParseResult` | class | Core parse result |
-| `ParseError` | exception | Parse error |
-| `FArchive` | class | Binary reader |
+| Name | Kind | Verified location |
+|------|------|-------------------|
+| `__version__` | str (`'0.6.0-dev'`) | `src/uasset_read/__init__.py` |
+| `LogConfig` | class | `src/uasset_read/config.py` |
+| `parse_package_document` | function | `src/uasset_read/v2/api.py` |
+| `ParseError` | exception | `src/uasset_read/exceptions.py` |
+| `FArchive` | class | `src/uasset_read/archive.py` |
 
-## Models
+There are no other public names. The claim of "~400 symbols" that this page
+previously made described the removed v1 surface.
 
-**Module**: `uasset_read.models`
+## `parse_package_document`
 
-### Core Models
+Exact signature (introspected from `src/`):
 
-| Symbol | Description |
-|--------|-------------|
-| `FEdGraphPinType` | Pin type structure |
-| `UEdGraphPin` | Graph pin |
-| `UEdGraphNode` | Graph node |
-| `UEdGraph` | Blueprint graph |
-| `FMemberReference` | Member reference |
+```python
+parse_package_document(
+    file_path: str | Path,
+    *,
+    tolerant: bool = True,
+    mappings_path: str | None = None,
+    game: str | None = None,
+    depth: Literal["package", "object", "asset", "decode"] = "asset",
+    object_ids: Sequence[str] | None = None,
+) -> PackageDocument
+```
 
-### Node Types
+Everything after `file_path` is **keyword-only**.
 
-| Symbol | Description |
-|--------|-------------|
-| `K2NodeCallFunction` | Function call node |
-| `K2NodeEvent` | Event node |
-| `K2NodeKnot` | Knot (reroute) node |
-| `EdGraphNodeComment` | Comment node |
-| `K2NodeEnhancedInputAction` | Enhanced input action node |
-| `K2NodeFunctionEntry` | Function entry node |
+| Parameter | Meaning |
+|-----------|---------|
+| `file_path` | Path to a `.uasset` / `.umap` file |
+| `tolerant` | Tolerant mode is the default; `False` is strict |
+| `mappings_path` | `.usmap` / `.jmap` type-mapping file |
+| `game` | Enable game-specific property readers |
+| `depth` | `package` (headers only) · `object` (properties) · `asset` (semantic) · `decode` (full) |
+| `object_ids` | Restrict output to the listed object ids |
 
-### Result Models
+Docstring first line: *"Parse a .uasset/.umap and return a v2 PackageDocument."*
 
-| Symbol | Description |
-|--------|-------------|
-| `ParseResult` | Core parse result container |
-| `StatusInfo` | Status information |
+```python
+from uasset_read import parse_package_document
 
-### Blueprint Models
+doc = parse_package_document("tests/samples/BP_CombatCharacter.uasset", depth="asset")
+for obj in doc.objects:
+    print(obj.id, obj.name, obj.class_name, obj.status.parse)
+```
 
-| Symbol | Description |
-|--------|-------------|
-| `BlueprintMetadata` | Blueprint metadata |
-| `BlueprintVariable` | Blueprint variable |
-| `BlueprintFunction` | Blueprint function |
-| `BlueprintEvent` | Blueprint event |
-| `BlueprintInterface` | Blueprint interface |
-| `FunctionParameter` | Function parameter |
-| `MulticastDelegate` | Multicast delegate |
+The returned `PackageDocument` is the same object the CLI and the agent tools
+project from, so no second parse is needed to change view or depth.
 
-### Property Models
+## What you get back
 
-| Symbol | Description |
-|--------|-------------|
-| `PropertyTag` | Property tag |
-| `PropertyTypeName` | Property type name |
-| `PropertyValue` | Property value base class |
-| `SoftObjectPathValue` | Soft object path value |
-| `AdvancedPropertyValue` | Advanced property value |
-| `StructValue` | Struct value |
-| `MapValue` | Map value |
-| `SetValue` | Set value |
-| `EnumValue` | Enum value |
-| `TextValue` | Text value |
-| `DelegateValue` | Delegate value |
+`PackageDocument` fields (`src/uasset_read/v2/document.py`):
 
-### Transform Models
+`package`, `objects`, `relations`, `dependencies`, `diagnostics`, `summary`, `depth`
 
-| Symbol | Description |
-|--------|-------------|
-| `VectorValue` | 3D vector (X, Y, Z) |
-| `RotatorValue` | Rotation (Pitch, Yaw, Roll) |
-| `ScaleValue` | Scale (X, Y, Z) |
-| `format_transform_value` | Format transform value |
+`ObjectRecord` fields (`src/uasset_read/v2/object_model.py`):
 
-### IR Models
+`table_index`, `name`, `class_name`, `class_ref`, `outer_ref`, `super_ref`,
+`template_ref`, `flags`, `roles`, `serial_region`, `status`, `properties`,
+`semantic`, `coverage`
 
-| Symbol | Description |
-|--------|-------------|
-| `PackageHeaderIR` | Package header |
-| `PinIR` | Pin IR |
-| `NodeIR` | Node IR |
-| `GraphIR` | Graph IR |
-| `PropertyIR` | Property IR |
-| `ExportIR` | Export IR |
-| `ExportRawIR` | Raw export data |
-| `ExportDependencyIR` | Export dependency |
-| `ImportIR` | Import IR |
-| `LinkerSummaryIR` | Linker summary |
-| `PackageIR` | Package IR |
-| `BlueprintFunctionIR` | Blueprint function IR |
-| `BlueprintEventIR` | Blueprint event IR |
-| `BlueprintIR` | Blueprint IR |
-| `DecompiledFunctionIR` | Decompiled function IR |
-| `ExecutionChainIR` | Execution chain IR |
-| `VariableIR` | Variable IR |
-| `SourceSiteContextIR` | Source site context |
-| `GatherableTextDataIR` | Gatherable text data |
-| `HexViewEntryIR` | Hex view entry |
-| `DebugIR` | Debug info |
-| `AnimNotifyIR` | Animation notify |
-| `AnimBlueprintIR` | Animation blueprint |
-| `AnimSequenceIR` | Animation sequence |
-| `AnimMontageIR` | Animation montage |
-| `BakedExitTransitionIR` | Baked exit transition |
-| `BakedStateIR` | Baked state |
-| `BakedTransitionIR` | Baked transition |
-| `BakedStateMachineIR` | Baked state machine |
+Status and coverage are explicit, not implied by missing keys:
 
-### Fallback Models
+| Field | Allowed values |
+|-------|----------------|
+| `ObjectStatus.parse` | `complete` \| `partial` \| `opaque` \| `failed` |
+| `ObjectStatus.semantic` | `complete` \| `partial` \| `unavailable` \| `not_requested` |
+| `CoverageEntry.status` | `present` \| `partial` \| `missing` \| `unsupported` |
+| `Relation.kind` | `outer_of`, `class_of`, `generated_class_of`, `default_object_of`, `template_of`, `super_of`, `depends_on`, `preload_of`, `references` |
+| `PackageInfo.layout` | `legacy` \| `zen` — **only `legacy` is produced today**; no Zen reader exists |
+| `SourceInfo.kind` | `loose` \| `pak` \| `iostore` \| `memory` — **reserved literals**; only `loose` can appear today |
 
-| Symbol | Description |
-|--------|-------------|
-| `PropertyFallback` | Property fallback |
-| `StructFallback` | Struct fallback |
-| `GenericUObject` | Generic UObject |
-| `ExportParseStatus` | Export parse status |
-| `FallbackReason` | Fallback reason |
+Every export stays addressable: `roles` adds a role (for example asset vs.
+sub-object) and never filters other objects out of `objects`.
 
-### Diagnostics
+## Serialized form
 
-| Symbol | Description |
-|--------|-------------|
-| `OffsetRangeDiagnostic` | Offset range diagnostic |
+When a document is projected to JSON (`src/uasset_read/v2/projection.py`):
 
-## Renderers
+- `format` == `"uasset_read.package"`
+- `format_version` == `"2.0"`
+- `view` ∈ `semantic` \| `raw` \| `debug`
+- Required top-level keys: `format`, `format_version`, `view`, `depth`,
+  `source`, `package`, `objects`, `payloads`, `diagnostics`, `summary`
+- Optional top-level keys: `relations`, `dependencies`, `next_offset`,
+  `truncation`, `debug`
 
-**Module**: `uasset_read.renderers`
+Machine-readable contract: `docs/designs/contract/package_document_v2.schema.json`
+and `docs/designs/contract/package_document_v2.example.json` in the main repository.
 
-| Symbol | Description |
-|--------|-------------|
-| `RENDERER_REGISTRY` | Renderer registry dict |
-| `register_renderer` | Register a renderer |
-| `get_renderer` | Get renderer instance |
-| `list_formats` | List available formats |
+Note the wire/model naming difference: schema definition `ObjectEntry` is the
+serialized shape of the `ObjectRecord` model class.
 
-## Blueprint
+## Views and depth are Python-side
 
-**Module**: `uasset_read.blueprint`
+The CLI has **no** `--view` flag: view and section selection are
+`project_document(...)` concerns in `src/uasset_read/v2/projection.py`
+(internal). Likewise there is no `--object` flag; selecting objects by id is
+the `object_ids` parameter above. See [[06-Output/CLI|CLI]] for the exact CLI
+surface.
 
-| Symbol | Description |
-|--------|-------------|
-| `extract_blueprint_variables` | Extract blueprint variables |
-| `extract_blueprint_metadata` | Extract blueprint metadata |
-| `parse_component_transform` | Parse component transform |
-| `extract_components` | Extract components |
-| `extract_component_transforms` | Extract component transforms |
+## Agent tools (internal)
 
-## Graph
+`src/uasset_read/v2/agent_tools.py` defines six tool functions:
+`inspect_package`, `list_objects`, `get_object`, `list_dependencies`,
+`get_diagnostics`, `extract_payload`.
 
-**Module**: `uasset_read.graph`
+`extract_payload` is **deferred**: it always returns
+`code="PAYLOAD_EXTRACTION_DEFERRED"` with `available_ids=[]` and reads no
+bytes. It is not a working extraction API, and payload bytes are referenced
+rather than embedded by design.
 
-| Symbol | Description |
-|--------|-------------|
-| `extract_blueprint_graphs` | Extract blueprint graphs |
-| `build_execution_flow_entries` | Build execution flow |
-| `build_data_flows` | Build data flows |
-| `build_connections_map` | Build connections map |
-| `build_execution_chains` | Build execution chains |
+## Handlers (internal)
 
-## Kismet
+`src/uasset_read/v2/handlers.py` defines 21 `*Handler` classes — 20 concrete
+handlers plus the `AssetHandler` structural `Protocol` (`v2/handlers.py:32`).
+The internal `_HANDLERS` list holds 21 instances of those 20 concrete classes
+(`BlueprintFamilyHandler` is registered twice — once for the
+`Blueprint`/`BlueprintGeneratedClass` pair under domain `blueprint`, once for the
+`AnimBlueprint`/`AnimBlueprintGeneratedClass` pair under domain `anim_blueprint`;
+`v2/handlers.py:1388-1390`); `AssetHandler` is a `Protocol` and is
+**not** itself registered:
 
-**Module**: `uasset_read.kismet`
+`AnimBlendSpaceHandler`, `AnimCompositeHandler`, `AnimLayerInterfaceHandler`,
+`AssetHandler` *(Protocol, not registered)*, `BlueprintFamilyHandler`, `DataTableHandler`,
+`MaterialFunctionHandler`, `MaterialHandler`, `MaterialInstanceHandler`,
+`MaterialParameterCollectionHandler`, `MeshHandler`, `NiagaraHandler`,
+`PhysicalMaterialHandler`, `PhysicsAssetHandler`, `SkeletonHandler`,
+`SoundHandler`, `StringTableHandler`, `TextureHandler`,
+`TexturePayloadHandler`, `UserDefinedEnumHandler`, `UserDefinedStructHandler`
 
-| Symbol | Description |
-|--------|-------------|
-| `decompile_uasset` | Decompile uasset bytecode |
-| `decompile_single_function` | Decompile single function |
-| `KismetDecompiledResult` | Decompiled result |
-| `StructuredControlFlow` | Structured control flow |
-| `StructuredBlock` | Structured block |
+Verified real at `depth="decode"`: **VarType decoding** (`FEdGraphPinType`,
+`v2/handlers.py`) and **Kismet decompilation** (`v2/package/legacy.py` calling
+`extract_kismet_decompiled` in `src/uasset_read/kismet/decompile_bridge.py`),
+covered by `tests/test_blueprint_decode.py`.
 
-### UFunction Reader (#77)
+Not implemented: **C++ skeleton generation** (no `cpp_gen/` in `src/`) and
+**parent-asset resolution**. These are target work, not API gaps to work around.
 
-**Module**: `uasset_read.kismet.ufunction_reader`
+## The one surviving IR layer
 
-| Symbol | Description |
-|--------|-------------|
-| `UFunctionScriptResult` | Result of UFunction script reading |
-| `UE5_SERIALIZATION_CONTROL_VERSION` | Version threshold constant |
-| `FRAMEWORK_GUID` | Framework custom-version GUID |
-| `CORE_GUID` | Core custom-version GUID |
+Graph IR is gone, but animation IR is current. `src/uasset_read/models/ir_anim.py`
+defines `AnimBlueprintIR`, `AnimSequenceIR`, `AnimMontageIR`, `AnimNotifyIR`,
+`BakedStateMachineIR`, `BakedStateIR`, `BakedTransitionIR`,
+`BakedExitTransitionIR`, and is imported by the four live
+`src/uasset_read/parsers/asset_types/anim_*.py` modules. There is **no**
+`models/ir.py`.
 
-## Linker
+## Internal modules you may see referenced
 
-**Module**: `uasset_read.link`
+These exist but are not part of the promised surface; treat their contents as
+subject to change:
 
-| Symbol | Description |
-|--------|-------------|
-| `UObjectInstance` | UObject instance |
-| `PackageLinker` | Package linker |
-| `LinkerParseResult` | Linker parse result |
+| Module | Verified entry points |
+|--------|----------------------|
+| `src/uasset_read/constants.py` | bounded-count limits (`MAX_NAME_COUNT`, `MAX_IMPORT_COUNT`, `MAX_EXPORT_COUNT`, `MAX_PROPERTY_COUNT`, `MAX_FSTRING_LENGTH`) |
+| `src/uasset_read/models/core.py` | serialization models that map the UE binary format directly: `FEdGraphPinType`, `UEdGraph`, `UEdGraphNode`, `UEdGraphPin`, `FMemberReference` |
+| `src/uasset_read/models/properties.py` | property value models: `PropertyTag`, `StructValue`, `MapValue`, `SoftObjectPathValue` |
+| `src/uasset_read/versioning.py` | `FRAMEWORK_GUID`, `CORE_GUID`, `FORTNITE_GUID`, `RELEASE_GUID` |
+| `src/uasset_read/serializers/` | `read_package_summary` (`package_summary.py`), `read_property_tag` (`property_tags.py`) |
+| `src/uasset_read/parsers/custom_properties.py` | `register_custom_property`, `handle_custom_property` |
+| `src/uasset_read/parsers/property_parser.py` | tagged-property path; mapping-driven unversioned path is **partial** |
+| `src/uasset_read/kismet/` | `FKismetArchive`, `FunctionBodyBuilder`, `parse_bytecode_stream`, `extract_kismet_decompiled`, `FunctionScriptReadResult`, `UE5_SERIALIZATION_CONTROL_VERSION` (= 1011) |
+| `src/uasset_read/debug.py` | `HexViewEntry` |
+| `src/uasset_read/project_logging.py` | `log_context`, `cleanup_project_logs` |
+| `src/uasset_read/package.py` | package bundle discovery |
 
-## PAK
+Library code returns structured diagnostics and does not configure
+process-global logging.
 
-**Module**: `uasset_read.pak`
+## Removed with the v1 pipeline (historical)
 
-| Symbol | Description |
-|--------|-------------|
-| `PakFileReader` | PAK file reader |
-| `FPakInfo` | PAK info |
-| `FPakEntry` | PAK entry |
-| `FPakDirectoryEntry` | PAK directory entry |
-| `FPakCompressedBlock` | PAK compressed block |
-| `PAK_FILE_MAGIC` | PAK magic constant |
-| `PakFileVersion` | PAK version enum |
-| `ECompressionFlags` | Compression flags |
-| `Flag_Encrypted` | Encrypted flag |
-| `Flag_Deleted` | Deleted flag |
-| `MaxNumCompressionMethods` | Max compression methods |
-| `PAK_INFO_SIZES` | PAK info sizes |
-| `read_fstring` | Read FString |
-| `decompress_block` | Decompress block |
-| `decompress_block_chunked` | Decompress chunked block |
-| `decompress_entry` | Decompress entry |
-| `decrypt_aes_ecb` | AES-ECB decryption |
-| `validate_index_hash` | Validate index hash |
-| `decrypt_index_blob` | Decrypt index blob |
-| `parse_primary_index` | Parse primary index |
+The following have **zero occurrences in `src/`** and must not be used. Each
+module directory below is absent, so every symbol once documented under it is
+unavailable:
 
-## IoStore
+- `src/uasset_read/semantic/` — Semantic JSON 1.x builder/renderer stack
+  (`build_semantic_ir`, `project_semantic`, `validate_semantic_document`,
+  `render_semantic_json`, `SemanticIR`, …)
+- `src/uasset_read/renderers/` — the renderer system, including Markdown
+  output (`MarkdownRenderer`, `RENDERER_REGISTRY`)
+- `src/uasset_read/pipeline/`, `src/uasset_read/core/`,
+  `src/uasset_read/ir_builder.py` — v1 orchestration
+- `src/uasset_read/link/` — linker/UObject layer (`PackageLinker`,
+  `UObjectInstance`)
+- `src/uasset_read/graph/`, `src/uasset_read/blueprint/` — graph-execution and
+  blueprint-extraction layers; now handled by `v2/blueprint_graph.py` and
+  `v2/handlers.py`
+- `src/uasset_read/pak/`, `src/uasset_read/iostore/`, `src/uasset_read/bulk/`,
+  `src/uasset_read/objects/`, `src/uasset_read/cpp_gen/` — **do not exist**;
+  there is no PAK reader, no IoStore reader, no bulk-data API and no C++
+  generator in this build
+- Functions `parse_single`, `parse_batch`, `diff_single`, `list_formats`,
+  `parse_package`, `parse_uasset`, `parse_uasset_with_linker`
+- Graph-IR classes `PackageIR`, `ExportIR`, `GraphIR`, `NodeIR`, `PinIR` and
+  the file `models/ir.py`
+- Model classes this page once listed that have **no definition anywhere in
+  `src/`**: `BlueprintMetadata`, `BlueprintVariable`, `BlueprintFunction`,
+  `BlueprintEvent`, `BlueprintInterface`, `FunctionParameter`,
+  `MulticastDelegate`, `VectorValue`, `RotatorValue`, `ScaleValue`,
+  `format_transform_value`. Blueprint data is reached through
+  `ObjectRecord.semantic` on a `BlueprintFamilyHandler` result, not through
+  those classes.
 
-**Module**: `uasset_read.iostore`
+The retired CLI flags `--legacy-json`, `--markdown`, `--list-formats`,
+`--diff` and `--batch` now exit with an error stating they were removed
+together with the v1 pipeline.
 
-| Symbol | Description |
-|--------|-------------|
-| `IoStoreReader` | IoStore reader |
-| `IoStoreInfo` | IoStore info |
-| `FIoChunkId` | Chunk identifier |
-| `FIoOffsetAndSize` | Offset and size |
-| `FIoOffsetAndLength` | Offset and length |
-| `FIoDirectoryIndexEntry` | Directory index entry |
-| `FIoStoreTocHeader` | TOC header |
-| `FIoStoreTocCompressedBlockEntry` | Compressed block entry |
-| `FIoStoreTocEntryMeta` | TOC entry meta |
-| `FIoContainerHeader` | Container header |
-| `EIoStoreTocVersion` | TOC version enum |
-| `EIoContainerFlags` | Container flags |
-| `EIoChunkType` | Chunk type enum |
-| `EIoStoreTocEntryMetaFlags` | Entry meta flags |
-| `EIoStoreTocReadOptions` | TOC read options |
-| `TOC_MAGIC` | TOC magic constant |
-| `TOC_HEADER_SIZE` | TOC header size |
-
-## Parsers
-
-**Module**: `uasset_read.parsers`
-
-| Symbol | Description |
-|--------|-------------|
-| `register_custom_property` | Register custom property |
-| `handle_custom_property` | Handle custom property |
-
-## Serializers
-
-**Module**: `uasset_read.serializers`
-
-| Symbol | Description |
-|--------|-------------|
-| `read_package_summary` | Read package summary |
-| `read_name_table` | Read name table |
-| `read_import_map` | Read import map |
-| `read_export_map` | Read export map |
-| `detect_blueprint` | Detect blueprint |
-| `build_imports_list` | Build imports list |
-| `get_asset_class` | Get asset class |
-| `resolve_class_name` | Resolve class name |
-| `detect_blueprint_generated_class` | Detect BPGC |
-| `detect_circular_deps` | Detect circular deps |
-| `validate_package_index` | Validate package index |
-| `read_ue_graph` | Read UE graph |
-| `read_ue_graph_node` | Read graph node |
-| `read_ue_graph_pin` | Read graph pin |
-| `read_ed_graph_pin_type` | Read pin type |
-| `read_fmember_reference` | Read member reference |
-| `create_node_from_archive` | Create node from archive |
-| `read_property_tag` | Read PropertyTag |
-| `parse_ctrl_flags` | Parse control flags |
-| `parse_ue511_ctrl_flags` | Parse UE5.11 control flags |
-
-## Debug
-
-**Module**: `uasset_read.debug`
-
-| Symbol | Description |
-|--------|-------------|
-| `HexViewEntry` | Hex view entry |
-| `format_hex_view` | Format hex view |
-| `format_hex_dump` | Format hex dump |
-
-## Bulk Data
-
-**Module**: `uasset_read.bulk`
-
-| Symbol | Description |
-|--------|-------------|
-| `FBulkDataHeader` | Bulk data header |
-| `BulkDataFlags` | Bulk data flags |
-
-## Objects
-
-**Module**: `uasset_read.objects`
-
-| Symbol | Description |
-|--------|-------------|
-| `UObject` | UObject base |
-| `ObjectTypeRegistry` | Object type registry |
-
-**Related**: [CLI](../06-Output/CLI) · [Pipeline](../02-Architecture/Pipeline)
+**Related**: [[06-Output/CLI|CLI]] · [[02-Architecture/Pipeline|Pipeline]] ·
+[[07-Dev-Guide/Testing|Testing]]

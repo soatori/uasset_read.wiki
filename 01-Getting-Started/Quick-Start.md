@@ -1,81 +1,214 @@
 # Quick Start
 
+> **Status: current (`0.6.0-dev`, PackageDocument v2).** Every command and code
+> block on this page was run against the repository's own sample assets. If a
+> flag is not listed here or in [[06-Output/CLI|CLI]], it does not exist.
+
 ## Installation
 
 ```bash
 git clone https://github.com/soatori/uasset_read.git
 cd uasset_read
+pip install -e .
 ```
 
-Zero runtime dependencies, Python 3.10+.
+- Requires **Python 3.10+** (`requires-python = ">=3.10"` in `pyproject.toml`).
+- **Zero runtime dependencies.** The distribution name is `uasset-read`; the
+  import name is `uasset_read`.
+- Optional compression extra, used only when a `.usmap` mapping file is Brotli
+  or Zstandard compressed:
+
+  ```bash
+  pip install -e ".[compression]"    # installs brotli + zstandard
+  ```
+
+  Without it, loading a compressed mapping raises `ParseError` with the message
+  `Usmap Brotli compression requires the brotli package`.
+
+The project uses a **src layout**. If you do not want to install it, prefix
+commands with `PYTHONPATH=src` (the examples below were run that way); `pytest`
+needs no prefix because `pytest.ini` already sets `pythonpath = src`.
+
+There is **no `run.py`** in this repository. The CLI entry point is
+`python -m uasset_read`.
 
 ## CLI Usage
 
 ```bash
-# Basic parsing
-python run.py file.uasset                      # JSON output (default)
-python run.py file.uasset --markdown           # Markdown + Mermaid
-python run.py file.uasset --output out.json    # Save to file
+# Confirm the install
+python -m uasset_read --version          # -> uasset_read 0.6.0-dev
 
-# Batch mode
-python run.py /path/to/assets/ --batch
-python run.py /path/to/assets/ --batch --batch-dir /path/to/output/
+# Parse to stdout (default: depth=asset, view=semantic)
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset
 
-# Debug
-python run.py file.uasset --verbose            # Debug logging
-python run.py file.uasset --full-parse         # Full parse (including blueprint decompilation)
-python run.py file.uasset --hex-view           # Hex view debugging
+# Save to a file instead of stdout
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --output out.json
+
+# Choose how deep to parse
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth package
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth object
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth asset
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth decode
+
+# Cap the response
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth object --limit 5
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --max-bytes 20000
 
 # Strictness
-python run.py file.uasset --strict             # Stop on warnings
-python run.py file.uasset --tolerant           # Continue on errors (default)
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --tolerant   # default
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --strict
 
-# Utility
-python run.py --list-formats                   # List available formats
-python run.py file1.uasset --diff file2.uasset # Compare two files
+# List the package files discovered for an asset
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --list-package-files
+
+# Preview (never perform) log cleanup
+python -m uasset_read --clean-logs
 ```
+
+A default run emits one `uasset_read.package` document. For the sample above:
+
+```json
+{
+  "format": "uasset_read.package",
+  "format_version": "2.0",
+  "view": "semantic",
+  "depth": "asset",
+  "package": { "name": "/Game/Variant_Combat/Blueprints/BP_CombatCharacter", "layout": "legacy" },
+  "objects": ["... 440 entries, every export preserved ..."]
+}
+```
+
+The pagination and byte-budget flags report what they dropped, which is the
+honest way to read large packages:
+
+```text
+--depth object --limit 5   -> objects: 5   truncation: {"total": 440, "offset": 0, "returned": 5, "truncated": 1}
+--max-bytes 20000          -> objects: 9   truncation: {"reason": "max_bytes", "budget": 20000, "actual": 16202, "objects_dropped": 431}
+```
+
+### Flags that do not exist
+
+These are **not** CLI options; the parser will reject them. Do not copy them
+from older documentation or from third-party uasset tools:
+
+`--view`, `--object`, `--objects`, `--extract-payload`, `--hex-view`,
+`--full-parse`, `--json`, `--verbose`, `--export`, `--schema`, `--asset-root`,
+`--include-parent-assets`, `--keep-latest`, `--max-total-bytes`.
+
+The two log flags are named `--log-keep-latest` and `--log-max-total-mb`.
+View selection (`semantic` / `raw` / `debug`) and per-object selection exist
+only in the Python API, not in the CLI.
+
+### Retired v1 flags
+
+`--legacy-json`, `--markdown`, `--list-formats`, `--diff` and `--batch` were
+removed with the v1 pipeline. They are rejected rather than silently ignored:
+
+```text
+$ python -m uasset_read tests/samples/BP_CombatCharacter.uasset --legacy-json
+uasset_read: error: --legacy-json was removed together with the v1 pipeline; the v2 document output (--depth) is the only parse path
+```
+
+The CLI exits with status `2` on this, and also when the input file is missing
+(`Error: File not found: <path>`).
 
 ## Python API
 
-### Recommended API
+`parse_package_document` is the public entry point.
+`uasset_read.__all__` is exactly `['__version__', 'LogConfig',
+'parse_package_document', 'ParseError', 'FArchive']` — nothing else is public.
 
 ```python
-from uasset_read import parse_single, parse_batch, diff_single, list_formats
+from uasset_read import parse_package_document
 
-# Parse a single file
-output = parse_single("path/to/MyBlueprint.uasset", format="json")
-print(output)  # JSON string
+doc = parse_package_document("tests/samples/BP_CombatCharacter.uasset")
 
-# Batch parse
-result = parse_batch("path/to/assets/", format="json")
-print(f"Success: {len(result.success)}, Failed: {len(result.failed)}")
+print(doc.package.name)      # /Game/Variant_Combat/Blueprints/BP_CombatCharacter
+print(doc.package.layout)    # legacy
+print(len(doc.objects))      # 440 — every export is preserved
+print(doc.summary.object_count)
+print(doc.depth)             # asset
 
-# Compare two files
-diff_output = diff_single("file1.uasset", "file2.uasset", format="json")
-print(diff_output)
-
-# View available formats
-print(list_formats())  # ['json', 'markdown']
+print(len(doc.diagnostics))   # structured diagnostics, not just exit codes
 ```
 
-### Low-level API
+`PackageDocument` is a data model: it has **no `to_dict()` method**. To get the
+JSON shape the CLI writes, project it:
 
 ```python
-from uasset_read import parse_uasset
-result = parse_uasset("path/to/MyBlueprint.uasset")
-print(result.exports)      # Export list
-print(result.blueprint)    # Blueprint data
-print(result.graphs)       # Graph structure
+from uasset_read.v2.projection import project_document
+
+d = project_document(doc, view="semantic", depth="asset")
+print(d["format"])        # uasset_read.package
+print(len(d["objects"]))  # 440
 ```
 
-## PAK Parsing
+`project_document` is where the CLI-only concepts become available to Python:
+`view` (`semantic` / `raw` / `debug`), `sections`, `offset`, `limit`,
+`max_bytes`, plus `roles` / `classes` / `fields` filters.
+
+Only `file_path` is positional; everything else is keyword-only:
+`tolerant=True`, `mappings_path=None`, `game=None`, `depth="asset"`
+(`package` / `object` / `asset` / `decode`), and `object_ids=None`.
+
+Full blueprint decoding is opt-in via `depth="decode"`, and `object_ids` narrows
+the expensive work to the objects you actually care about. Object ids use the
+`export:<index>` form:
 
 ```python
-from uasset_read import parse_package
-from uasset_read.pak import PakFileReader
+doc = parse_package_document(
+    "tests/samples/BP_CombatCharacter.uasset",
+    depth="decode",
+    object_ids=["export:1"],
+)
+bp = next(o for o in doc.objects if o.id == "export:1")
 
-reader = PakFileReader("game.pak")
-result = parse_package("Game/Content/MyAsset.uasset", provider=reader)
+print(len(bp.semantic["variables"]))        # 29
+print(bp.semantic["variables"][0]["type"])  # {'pin_category': 'real', 'pin_subcategory': 'double'}
+
+fns = bp.semantic["functions"]
+print(len(fns), fns[0]["function_name"], fns[0]["bytecode_status"])  # 3 Aim parsed
+
+print([c.feature for c in bp.coverage])
+# includes 'blueprint.variables' and 'blueprint.kismet'
 ```
 
-**Related**: [Overview](Overview) · [CLI](../06-Output/CLI) · [Public-API](../07-Dev-Guide/Public-API)
+Note the shape of a decoded variable: `VarType` is decoded into
+`FEdGraphPinType` and appears as `semantic.variables[].type`, with keys such as
+`pin_category` / `pin_subcategory`. There is no literal `VarType` key in the
+output.
+
+### Handling failure
+
+Recoverable problems are **diagnostics, not exceptions**. A file that exists but
+is not a valid package still returns a document:
+
+```python
+from pathlib import Path
+
+Path("temp_bad.bin").write_bytes(b"not a uasset")
+doc = parse_package_document("temp_bad.bin")
+print([(d.code, d.severity) for d in doc.diagnostics])
+# [('PACKAGE_READ_FAILED', 'error')]
+```
+
+A path that does not exist raises `FileNotFoundError` (not `ParseError`).
+`ParseError` surfaces from other boundaries, for example a compressed `.usmap`
+file when the optional `compression` extra is absent.
+
+## What this library does not do yet
+
+Everything below is **target**, not current — see [[01-Getting-Started/Constraints|Constraints]]:
+
+- No `.pak` reader, no IoStore (`.utoc`/`.ucas`) reader, no Zen package reader.
+  Only loose `legacy`-layout packages on the filesystem are read today.
+- No payload extraction: `payloads` is always empty, and the `extract_payload`
+  agent tool always returns `code="PAYLOAD_EXTRACTION_DEFERRED"` with
+  `available_ids=[]` without reading bytes.
+- No C++ skeleton generation (`cpp_gen/` does not exist) and no parent-asset
+  resolution.
+- Unversioned property support is partial and mapping-driven only.
+
+## Related
+
+[[01-Getting-Started/Overview|Overview]] · [[01-Getting-Started/Constraints|Constraints]] · [[06-Output/CLI|CLI]] · [[06-Output/Output-Format|Output-Format]] · [[07-Dev-Guide/Public-API|Public-API]]
