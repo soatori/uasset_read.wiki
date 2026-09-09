@@ -1,5 +1,7 @@
 # C++ Code Generation
 
+> **Retired 2026-09-10 (Gate K).** C++ pseudocode generation is gone; function logic is published as expression summaries/trees in `semantic.functions[]` (K0). This page is historical.
+
 > **Status: target — NOT implemented.** `uasset_read` cannot generate C++ code
 > today. There is no `src/uasset_read/cpp_gen/` package, and
 > `extract_cpp_class_skeleton`, `format_cpp_header`, `format_cpp_class_json`,
@@ -9,21 +11,22 @@
 > not copy an import block from this page — it will fail.
 
 The repository feature list is explicit about this: C++ skeleton generation is
-listed as *not implemented* alongside parent-asset resolution.
+listed as *not implemented*.
 
 ## What is current: the decoded inputs
 
 Everything a future generator would consume is already produced by v2 at decode
-depth. This is **current** output, from `v2/handlers.py`
-(`BlueprintFamilyHandler`) and `v2/package/legacy.py`:
+depth. This is **current** output, from
+`parsers/asset_types/handlers_impl.py` (`BlueprintFamilyHandler`) and
+`parsers/legacy_reader.py`:
 
 | Data | Where it appears in the document | Verified source |
 | --- | --- | --- |
-| Blueprint kind | `semantic.blueprint_type` | `v2/handlers.py` |
-| Declared parent + interfaces + declared functions | `semantic.declaration` → `parent_class`, `interfaces`, `functions[{id, name}]` | `v2/handlers.py`, `_extract_declaration` |
-| Typed variables | `semantic.variables` — `UBlueprint.NewVariables` (`FBPVariableDescription`) with `VarType` decoded as `FEdGraphPinType` | `v2/handlers.py` |
-| SCS component list | `semantic.components` | `v2/handlers.py`, `_extract_components` |
-| Graph / node / pin structure | `semantic.graphs` | `v2/blueprint_graph.py` — see [[04-Advanced-Features/Graph|Graph]] |
+| Blueprint kind | `semantic.blueprint_type` | `handlers_impl.py` |
+| Declared parent + interfaces + declared functions | `semantic.declaration` → `parent_class`, `interfaces`, `functions[{id, name}]` | `handlers_impl.py`, `_extract_declaration` |
+| Typed variables | `semantic.variables` — `UBlueprint.NewVariables` (`FBPVariableDescription`) with `VarType` decoded as `FEdGraphPinType` | `handlers_impl.py` |
+| SCS component list | `semantic.components` | `handlers_impl.py`, `_extract_components` |
+| Graph / node / pin structure | `semantic.graphs` | `serializers/blueprint_graph.py` — see [[04-Advanced-Features/Graph|Graph]] |
 | Function bodies as C++-style pseudocode | `semantic.functions[].cpp_code` | `kismet/decompile_bridge.py` — see [[04-Advanced-Features/Kismet|Kismet]] |
 
 Reach it through the public API or the CLI (both current):
@@ -53,7 +56,7 @@ No part of this list exists in `src/` today:
 | CPF property flags → `UPROPERTY` specifiers | target |
 | Constructor / function-body injection into a real `.cpp` | target |
 | Compilable `.h`/`.cpp` emission and formatting | target |
-| Parent-asset resolution (a skeleton usually needs its parent class) | target — not implemented; no parent-package lookup exists |
+| Parent-asset resolution (a skeleton usually needs its parent class) | **retired** 2026-09-10 (Gate G; D1 §7) |
 | Unversioned / cooked property schemas (needed for cooked assets) | target — unversioned properties are not implemented; see [[01-Getting-Started/Constraints|Constraints]] |
 
 ## UE-side background (design reference, not this project's capability)

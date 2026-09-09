@@ -20,25 +20,28 @@ parsers/
 ├── property_parser.py             # parse_property_value(), parse_properties_from_export()
 ├── property_types.py              # 27 parse_*_property readers + 11 aliases
 ├── custom_properties.py           # CUSTOM_PROPERTY_HANDLERS registry (0xFD / 0xFE, game overrides)
-├── class_registry.py              # ClassHandler, ClassHandlerRegistry, HandlerResult, FallbackPolicy
 ├── class_specific_skip.py         # Tolerant skip of known incompatible class payloads
 ├── binary_or_native_handlers.py   # BINARY_OR_NATIVE_HANDLERS + struct binary decoders
+├── bulk_data.py                   # BulkData payload helpers
+├── legacy_reader.py               # LegacyPackageReader — the v2 binary parse loop
+├── properties_v2.py               # normalize_property_bag()
 ├── utils.py                       # resolve_name_from_index, read_validated_count_tolerant,
 │                                  #   make_enum_value, extract_inner_from_tag
-└── asset_types/                   # 17 asset type modules + __init__.py registration table
-    ├── __init__.py                # register_asset_type_handlers(), AssetTypeHandler, PropertyMetadataHandler
+└── asset_types/                   # Semantic handler modules
+    ├── __init__.py                # Docstring only; see tests/test_handler_capability_ledger.py for coverage
     ├── anim_blueprint.py          # UAnimBlueprintGeneratedClass -> models/ir_anim.py
     ├── anim_sequence.py           # UAnimSequence -> models/ir_anim.py
     ├── anim_montage.py            # UAnimMontage -> models/ir_anim.py
     ├── anim_common.py             # Shared notify / float-curve extraction
     ├── curve_table.py             # parse_curve_table()
     ├── data_table.py              # parse_data_table()
+    ├── handlers_impl.py           # v2 semantic handlers: AssetHandler Protocol, _SupportsClasses, run_handlers()
     ├── level_sequence.py          # parse_level_sequence()
     ├── movie_scene.py             # MovieSceneHandler
     ├── movie_scene_control_rig.py # ControlRig parameter track/section handlers
     ├── niagara_node.py            # NiagaraNodeHandler — Niagara node pin decoding (#521)
     ├── niagara_projection.py      # Shared tagged-property projection for Niagara aux exports (#521)
-    ├── opaque_stub.py             # make_opaque_stub() factory (replaces the deleted stub files)
+    ├── opaque_stub.py             # parse_opaque_stub() — one shared plain function, no factory
     ├── property_extractor.py      # build_properties_dict() and friends
     ├── property_metadata.py       # build_property_metadata() — tagged-property projection
     ├── skeleton.py                # parse_skeleton()
@@ -109,39 +112,40 @@ Non-dispatched helpers in the same module: `get_struct_size()`,
 ```python
 from uasset_read.parsers.property_parser import (
     parse_property_value,      # property_parser.py:546 — single tag dispatch
-    parse_properties_from_export,  # property_parser.py:1135 — whole property stream
+    parse_properties_from_export,  # property_parser.py:1088 — whole property stream
 )
 
 values = parse_properties_from_export(
     export, archive, summary, name_map, export_map,
     import_map=import_map, mappings=None, game=None,
-    tolerant=True, run_class_handlers=True,
+    tolerant=True,
 )  # -> list[PropertyValue]; unknown types become PropertyFallback
 ```
 
 `parse_property_value()` returns `PropertyFallback` (see
-`models/fallback.py`) with `reason=FallbackReason.UNSUPPORTED_TYPE` for any type
+`models/fallback.py`, built via the `from_tag(tag, reason, ...)` classmethod)
+with `reason=FallbackReason.UNSUPPORTED_TYPE` for any type
 name that has no handler, instead of raising or returning `None`.
 
 ### Consumers
 
 The only v2 reader that drives these functions is the legacy package reader:
-`v2/package/legacy.py:662` imports `parse_properties_from_export` and calls it
-per export at `:691` (only when `depth` is `object`, `asset` or `decode`, gated
-at `:508`), then `v2/properties.normalize_property_bag()` turns the returned
-`PropertyValue` list into `ObjectRecord.properties` at `:705`, which
-`v2/projection.py` emits as the JSON `properties` bag plus
-`properties_summary`. The v2 semantic handlers (`v2/handlers.py`) never touch
+`parsers/legacy_reader.py:795` imports `parse_properties_from_export` and calls it
+per export at `:827` (only when `depth` is `object`, `asset` or `decode`, gated
+at `:660`), then `parsers/properties_v2.normalize_property_bag()` turns the returned
+`PropertyValue` list into `ObjectRecord.properties` at `:841`, which
+`projection.py` emits as the JSON `properties` bag plus
+`properties_summary`. The v2 semantic handlers (`parsers/asset_types/handlers_impl.py`) never touch
 the archive — they consume the already-parsed property bag.
 
 ## Unversioned Properties — Partial
 
 **Current**: unversioned property parsing exists only on the mapping-driven
-path. `_handle_unversioned_properties()` (`property_parser.py:765`) checks the
+path. `_handle_unversioned_properties()` (`property_parser.py:739`) checks the
 `PKG_UnversionedProperties` package flag; when a `.usmap`/`.jmap` schema was
 supplied (CLI `--mappings`, or the `mappings_path` parameter of
 `parse_package_document`) it delegates to
-`_parse_unversioned_properties_from_mapping()` (`property_parser.py:1272`).
+`_parse_unversioned_properties_from_mapping()` (`property_parser.py:1228`).
 
 Without mappings the parser does **not** guess field layout: it emits an opaque
 `UnversionedOpaque` block and marks the export
@@ -157,41 +161,29 @@ matches in `src/`) and no general unversioned reader. See the
 
 | Symbol | Kind | Verified members |
 |--------|------|------------------|
-| `ClassHandler` | ABC | `can_handle(class_name)`, `handler_name` (property), `fallback_policy`, `parse(export, archive, context)` |
+| `ClassHandler` | ABC | `can_handle(class_name)`, `handler_name` (property), `parse(export, archive, context)` |
 | `HandlerResult` | dataclass | `success`, `data`, `error_message` |
-| `FallbackPolicy` | `str, Enum` | `GENERIC_UOBJECT`, `SKIP` |
-| `ClassHandlerRegistry` | class | `register()`, `find_handler()`, `reset_cache()` |
+| `ClassHandlerRegistry` | class | `register()`, `find_handler()` (`register()` clears the lookup cache; the old `reset_cache()` is gone) |
 | `get_class_registry()` | function | Lazily bootstraps the built-in handlers exactly once |
 
 The first `get_class_registry()` call imports
 `asset_types.register_asset_type_handlers()`, so callers never register the
-built-ins themselves. `reset_cache()` exists for batch runs; it clears the
-class-name lookup cache, not the registered handlers.
+built-ins themselves. The `FallbackPolicy` enum and `ClassHandler.fallback_policy`
+were deleted in the 2026-09 cleanup wave: `class_specific_skip` decides purely
+from its own `SKIP_CLASS_PREFIXES`, and the per-handler registry-SKIP check it
+replaced was unreachable.
 
-### Built-in Asset Type Handlers
+### Class Handler Registry (v1 — deleted)
 
-`asset_types/__init__.py` registers three shapes:
+The v1 `class_registry.py`, `ClassHandler`, `ClassHandlerRegistry`, and all
+`AssetTypeHandler`/`PropertyMetadataHandler` subclasses were deleted in the
+2026-09-08 code-size wave 1 (Tasks 3-5 of the waves plan). They were
+production-unreachable: the sole call site passed `run_class_handlers=False`.
 
-- `PropertyMetadataHandler` — projects the tagged property stream and leaves
-  native serialization opaque: `CubeBuilder`, `StaticMesh`, `SkeletalMesh`,
-  `Material`, `Texture2D`, `TextureCube`, `SoundCue`, `MaterialFunction`,
-  `MaterialParameterCollection`, `ReverbEffect`.
-- `AssetTypeHandler` — wraps a `parse_*()` function or a `ClassHandler`
-  subclass, keyed by exact class name. Dedicated parsers cover `AnimSequence`,
-  `AnimBlueprintGeneratedClass`, `AnimMontage`, `SoundWave`, `DataTable`,
-  `CurveTable`, `Skeleton`, `MovieScene`,
-  `MovieSceneControlRigParameterTrack`/`Section`, `LevelSequence` and
-  `UserDefinedEnum`/`UserDefinedStruct`. `MaterialInstance` /
-  `MaterialInstanceConstant` are registered to `parse_material_instance()`, which
-  currently returns only `{"asset_type": "MaterialInstance", "material_type":
-  "MaterialInstance"}` — a placeholder, not
-  a payload decode.
-- `make_opaque_stub()` — the `_ASSET_TYPE_HANDLERS` table has 55 entries
-  covering 61 class names; 43 entries (48 class names) have no implemented
-  `Serialize` layout and are reported as `partial_metadata`.
-
-Niagara support is registered separately through `NIAGARA_HANDLERS` (from
-`niagara_projection.py`) and `NiagaraNodeHandler` (`niagara_node.py`).
+The v2 dispatch lives in `asset_types/handlers_impl.py`. See
+`tests/test_handler_capability_ledger.py` for the pinned coverage ledger of all
+85 former v1-dispatched class names (35 claimed by v2 handlers, 50 fallback to
+generic tagged-property parse).
 
 ## Custom Property Registry
 

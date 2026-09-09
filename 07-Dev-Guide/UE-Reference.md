@@ -24,9 +24,9 @@ The local column names modules that exist in this build. The v1 `link/`,
 | `FArchive` | `Runtime/Core/Public/Serialization/Archive.h` | `src/uasset_read/archive.py` |
 | `FPackageFileSummary` | `Runtime/CoreUObject/Public/UObject/PackageFileSummary.h` | `src/uasset_read/serializers/package_summary.py` |
 | `FPropertyTag` | `Runtime/CoreUObject/Public/UObject/PropertyTag.h` | `src/uasset_read/serializers/property_tags.py` |
-| linker / export-import load path | `Runtime/CoreUObject/Private/UObject/LinkerLoad.cpp` | `src/uasset_read/v2/package/legacy.py` (no `link/` module) |
-| `UBlueprint` | `Runtime/Engine/Classes/Engine/Blueprint.h` | `src/uasset_read/v2/handlers.py` (`BlueprintFamilyHandler`) |
-| `UEdGraph` | `Runtime/Engine/Classes/EdGraph/EdGraph.h` | `src/uasset_read/v2/blueprint_graph.py`, `src/uasset_read/serializers/graph*.py` |
+| linker / export-import load path | `Runtime/CoreUObject/Private/UObject/LinkerLoad.cpp` | `src/uasset_read/parsers/legacy_reader.py` (no `link/` module) |
+| `UBlueprint` | `Runtime/Engine/Classes/Engine/Blueprint.h` | `src/uasset_read/parsers/asset_types/handlers_impl.py` (`BlueprintFamilyHandler`) |
+| `UEdGraph` | `Runtime/Engine/Classes/EdGraph/EdGraph.h` | `src/uasset_read/serializers/blueprint_graph.py`, `src/uasset_read/serializers/graph*.py` |
 | Kismet VM / bytecode | `Runtime/CoreUObject` script serialization | `src/uasset_read/kismet/` |
 | `UFunction` script | `Runtime/CoreUObject/Public/UObject/Script.h` | `src/uasset_read/kismet/ufunction_reader.py` |
 | `FField` | `Runtime/Core/Public/UObject/Field.h` | `src/uasset_read/kismet/native_fields.py` |
@@ -113,7 +113,7 @@ imports them):
 |----------|------|---------|
 | `FRAMEWORK_GUID` | `3f74fccf8044b043df14919373201d17` | Framework custom-version |
 | `CORE_GUID` | `3cc15e37fb48e406f08400b57e712a26` | Core custom-version |
-| `FORTNITE_GUID` | `86181d60844f64acded316aad6c7ea0d` | Fortnite main-branch custom-version; also matched in `v2/package/legacy.py` for the StringTable dev-notes gate (`_FORTNITE_ADD_DEV_NOTES = 260`) |
+| `FORTNITE_GUID` | `86181d60844f64acded316aad6c7ea0d` | Fortnite main-branch custom-version; also matched in `parsers/legacy_reader.py` for the StringTable dev-notes gate (`_FORTNITE_ADD_DEV_NOTES = 260`) |
 | `RELEASE_GUID` | `22d5549cbe4f26a846072194d082b461` | Release custom-version |
 
 Related Kismet gates in `kismet/ufunction_reader.py`:

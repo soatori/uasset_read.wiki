@@ -230,7 +230,7 @@ Two distinct `truncation` shapes:
 | Semantic JSON 1.x envelope (`format: "uasset_read.asset_semantic"`, single primary export) | **deleted** with the v1 pipeline; `docs/formats/uasset/semantic-json.md` in the main repository is marked historical |
 | `MarkdownRenderer`, the `renderers/` package, `RENDERER_REGISTRY`, `--markdown` | **deleted**; see [[06-Output/Renderers|Renderers]] |
 | `build_semantic_ir`, `project_semantic`, `validate_semantic_document`, `render_semantic_json`, `PackageIR`, `SemanticIR`, `ir_builder.py` | **deleted**; zero matches in `src/` |
-| `--legacy-json`, `--list-formats`, `--diff`, `--batch` | **retired flags** that error out; see [[06-Output/CLI|CLI]] |
+| `--legacy-json`, `--list-formats`, `--diff`, `--include-parent-assets`, `--asset-root` | **retired flags** that error out（`--batch`/`--batch-format` 为在用批处理参数；parent-asset 于 2026-09-10 退役）; see [[06-Output/CLI|CLI]] |
 | Domain formats promoted to top level (Blueprint, Material, DataTable, …) | **superseded** — domain semantics now nest under `objects[].semantic` |
 
 Do not add a second competing output specification to this page. Domain semantic

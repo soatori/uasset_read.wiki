@@ -3,17 +3,17 @@
 > **Status: current — `v0.6.0-dev`.** There is **no `formatters/` package and no
 > `renderers/` package** in `src/`; both were removed with the v1 pipeline.
 > Everything that shapes output today lives in one module,
-> `src/uasset_read/v2/projection.py`, plus the `json.dumps` call in
+> `src/uasset_read/projection.py`, plus the `json.dumps` call in
 > `src/uasset_read/cli.py`. This page documents that layer.
 
 ## The Real Output Stack
 
 ```text
-parse_package_document()            src/uasset_read/v2/api.py
-        -> PackageDocument          src/uasset_read/v2/document.py (+ object_model, diagnostics)
-            -> project_document()   src/uasset_read/v2/projection.py   -> plain dict
+parse_package_document()            src/uasset_read/package.py
+        -> PackageDocument          src/uasset_read/models/document.py (+ object_model, diagnostics)
+            -> project_document()   src/uasset_read/projection.py      -> plain dict
                 -> json.dumps()     src/uasset_read/cli.py             -> CLI text
-                -> return as-is     src/uasset_read/v2/agent_tools.py  -> tool JSON
+                -> return as-is     src/uasset_read/agent_tools.py     -> tool JSON
 ```
 
 There is no registry, no plugin interface, no `IRenderer`, no `RenderOptions`,
@@ -156,7 +156,7 @@ encode it. There is no Markdown encoder and no HTML encoder anywhere in `src/`:
 
 ## Agent Tools: The Second Consumer
 
-`src/uasset_read/v2/agent_tools.py` exposes six transport-agnostic functions that
+`src/uasset_read/agent_tools.py` exposes six transport-agnostic functions that
 call the same API and projection — `inspect_package`, `list_objects`,
 `get_object`, `list_dependencies`, `get_diagnostics`, `extract_payload`. Their
 per-tool `max_bytes` defaults are 4096 / 16384 / 32768 / 8192 / 8192 / 65536.
@@ -173,7 +173,7 @@ All of the following were run against
 
 ```python
 from uasset_read import parse_package_document
-from uasset_read.v2.projection import project_document, select_objects
+from uasset_read.projection import project_document, select_objects
 
 path = "tests/samples/ALS_FootstepDataTable.uasset"
 doc = parse_package_document(path, depth="decode")
@@ -209,10 +209,11 @@ project_document(doc, depth="asset", fields=["id", "name", "roles"])["objects"][
 - `src/uasset_read/serializers/` is documented in its own `__init__.py` as
   **"binary readers"**. It decodes header/graph structures; it does not render
   output. See [[03-Core-Modules/Serializers|Serializers]].
-- `src/uasset_read/v2/handlers.py` produces the `objects[].semantic` block and
+- `src/uasset_read/parsers/asset_types/handlers_impl.py` produces the
+  `objects[].semantic` block and
   the `coverage` entries that accompany it; it does not serialise, paginate, or
   render anything.
-- `src/uasset_read/v2/diagnostics.py` gives `Diagnostic.to_dict()`, used by the
+- `src/uasset_read/models/diagnostics.py` gives `Diagnostic.to_dict()`, used by the
   projection.
 
 ## Superseded / Historical

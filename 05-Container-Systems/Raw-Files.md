@@ -8,7 +8,7 @@
 ## Core API
 
 The public surface is one parse entry point (`uasset_read.__all__` exposes
-`__version__`, `LogConfig`, `parse_package_document`, `ParseError`, `FArchive`):
+`__version__`, `parse_package_document`, `ParseError`, `FArchive`):
 
 ```python
 parse_package_document(
@@ -18,7 +18,7 @@ parse_package_document(
     mappings_path: str | None = None,
     game: str | None = None,
     depth: Literal["package", "object", "asset", "decode"] = "asset",
-    object_ids: Sequence[str] | None = None,
+    object_ids: list[str] | None = None,
 ) -> PackageDocument
 ```
 
@@ -34,12 +34,12 @@ python -m uasset_read path/to/file.uasset --list-package-files
 
 | Extension | Status | Reality |
 |---------|--------|---------|
-| `.uasset`, `.umap` | **current** | The only document input; parsed by `LegacyPackageReader` in `src/uasset_read/v2/package/legacy.py` |
+| `.uasset`, `.umap` | **current** | The only document input; parsed by `LegacyPackageReader` in `src/uasset_read/parsers/legacy_reader.py` |
 | `.usmap` | **current** (optional input) | Loaded for `--mappings` / `mappings_path=`. Reader in `src/uasset_read/mappings.py`; compression method 0 (none), 2 (Brotli, needs the optional `brotli` package) and 3 (ZStandard, needs the optional `zstandard` package) — anything else raises `ParseError` |
 | `.jmap`, `.jmap.gz` | **current** (optional input) | CUE4Parse-compatible JSON mapping files; `.gz` unwrapped with stdlib `gzip`. Dispatch is by extension, and an unknown extension raises `ParseError("Unsupported mapping file type: …")` |
-| `.uexp` | **partial / listed only** | `PACKAGE_PAYLOAD_EXTENSIONS` and `open_package_bundle()` in `src/uasset_read/package.py` discover it, and `--list-package-files` reports it. `PackageBundle.open_archive()` wires it into a `PackageArchive`, but the v2 document path never calls it: `_make_package_archive()` in `src/uasset_read/v2/package/legacy.py` sets `_uexp_archive = None` and `_uexp_size = 0` |
-| `.ubulk`, `.uptnl` | **discovery only** | Same sidecar discovery as `.uexp`; no reader consumes them, and `payloads` is emitted as an empty list (`src/uasset_read/v2/projection.py`) |
-| `.json` | **output only** | PackageDocument JSON (`format: "uasset_read.package"`, `format_version: "2.0"`) to stdout or `--output`; run logs as JSON with `--log-format json`. No JSON *input* for assets, apart from `.jmap` mappings |
+| `.uexp` | **current (wired)** | `PACKAGE_PAYLOAD_EXTENSIONS` and `open_package_bundle()` in `src/uasset_read/package.py` discover it, `--list-package-files` reports it, and `PackageBundle.open_archive()` splices it into the `PackageArchive` the reader consumes. An address-space guard in `parsers/legacy_reader.py` rejects the `.uexp` region (`reject_uexp_region()`) when `main_size != TotalHeaderSize`, so SerialOffsets cannot misresolve. |
+| `.ubulk`, `.uptnl` | **discovery only** | Same sidecar discovery as `.uexp`; no reader consumes them, and `payloads` is emitted as an empty list (`src/uasset_read/projection.py`) |
+| `.json` | **output only** | PackageDocument JSON (`format: "uasset_read.package"`, `format_version: "2.0"`) to stdout or `--output`. No JSON *input* for assets, apart from `.jmap` mappings |
 | `.pak`, `.utoc`, `.ucas` | **not implemented** | No container reader; see [PAK](PAK) and [IoStore](IoStore) |
 | `.ini` | **not implemented** | Zero matches in `src/`; UE `.ini` config files are not read |
 | `.locres`, `.locmeta` | **not implemented** | Zero matches in `src/`; no localization-resource reader |
@@ -48,7 +48,7 @@ python -m uasset_read path/to/file.uasset --list-package-files
 ### Audio: what does exist
 
 Audio is reached through the **package**, not through a loose media file:
-`SoundHandler` in `src/uasset_read/v2/handlers.py` enriches `SoundWave`, `SoundCue`
+`SoundHandler` in `src/uasset_read/parsers/asset_types/handlers_impl.py` enriches `SoundWave`, `SoundCue`
 and `SoundAttenuation` objects with a `kind: "sound"` semantic block, pulling
 `Duration`, `SampleRate` and `NumChannels` out of the parsed property bag and
 recording `handler.SoundHandler` coverage. Actual audio samples are bulk payload, and
@@ -85,7 +85,8 @@ gaps are recorded in `tests/samples/manifest.json`:
 - `pak_container` / `iostore_container` / `zen_package` → `status: "missing"`, all
   gating Phase 5 container streaming.
 
-Until then, treat "raw file" support as: one `.uasset`/`.umap`, one optional
-`.usmap`/`.jmap` mapping file, and a listing of sidecars that are not read.
+Until then, treat "raw file" support as: one `.uasset`/`.umap` (with `.uexp`
+spliced in when the layout allows), one optional `.usmap`/`.jmap` mapping file,
+and discovery of `.ubulk`/`.uptnl` sidecars that are not read.
 
 **Related**: [PAK](PAK) · [IoStore](IoStore)

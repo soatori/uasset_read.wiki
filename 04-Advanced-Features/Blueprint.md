@@ -1,8 +1,9 @@
 # Blueprint Parsing
 
 > **Status: current, but there is no `blueprint/` module.** Blueprint decoding
-> lives in the v2 layer: `v2/handlers.py` (`BlueprintFamilyHandler`),
-> `v2/blueprint_graph.py` and `v2/package/legacy.py`. The module path
+> lives in the v2 layer: `parsers/asset_types/handlers_impl.py`
+> (`BlueprintFamilyHandler`), `serializers/blueprint_graph.py` and
+> `parsers/legacy_reader.py`. The module path
 > `blueprint/` and its documented functions were removed with the v1 pipeline;
 > they are **historical**.
 
@@ -14,7 +15,7 @@ they must not be used as imports: `extract_blueprint_variables`,
 ## How blueprint assets are handled today (current)
 
 Two handler registrations cover the family
-(`src/uasset_read/v2/handlers.py`):
+(`src/uasset_read/parsers/asset_types/handlers_impl.py`):
 
 | Registered classes | feature / role | Coverage prefix |
 | --- | --- | --- |
@@ -39,15 +40,15 @@ python -m uasset_read BP_CombatCharacter.uasset --depth decode
 
 | Key | Content | Verified source |
 | --- | --- | --- |
-| `name`, `kind` | the blueprint's own name and the handler classification (e.g. `"blueprint"`) | `v2/handlers.py` |
-| `blueprint_type` | the export's class name as classified by the handler | `v2/handlers.py` |
+| `name`, `kind` | the blueprint's own name and the handler classification (e.g. `"blueprint"`) | `handlers_impl.py` |
+| `blueprint_type` | the export's class name as classified by the handler | `handlers_impl.py` |
 | `declaration` | `parent_class`, `interfaces`, and declared `functions[{id, name}]` | `_extract_declaration` |
 | `variables` | `UBlueprint.NewVariables` (`FBPVariableDescription`), each `{name, guid, type}` with **`VarType` decoded from `FEdGraphPinType`** into `type.pin_category` / `type.pin_subcategory` | `_extract_variables` |
 | `components` | SCS components as `{id, name, type, parent}` | `_extract_components` |
-| `graphs` | flattened graph / node / pin structure | `v2/blueprint_graph.py` — see [[04-Advanced-Features/Graph|Graph]] |
-| `truncated_graphs` | `true` when any graph hit a node or pin cap | `v2/handlers.py` |
-| `state_machines` | AnimBlueprint family only (`_kind == "anim_blueprint"`) | `v2/handlers.py` |
-| `functions` | decompiled Kismet bodies (`function_name`, `signature`, `cpp_code`, `bytecode_status`, `translation_status`) | `kismet/decompile_bridge.py` — see [[04-Advanced-Features/Kismet|Kismet]] |
+| `graphs` | flattened graph / node / pin structure | `serializers/blueprint_graph.py` — see [[04-Advanced-Features/Graph|Graph]] |
+| `truncated_graphs` | `true` when any graph hit a node or pin cap | `handlers_impl.py` |
+| `state_machines` | AnimBlueprint family only (`_kind == "anim_blueprint"`) | `handlers_impl.py` |
+| `functions` | Kismet function logic: `function_name`, `signature`, `bytecode_status`, K0 expression summary (`expression_count`, `expression_types`, `expressions_truncated`), plus full `expressions` at `depth=decode` | `kismet/decompile_bridge.py` — see [[04-Advanced-Features/Kismet|Kismet]] |
 
 **`VarType` typing and Kismet decompilation are implemented**, not planned.
 They are exercised by `tests/test_blueprint_decode.py in the main repository`.
@@ -93,8 +94,8 @@ output is produced today.
 
 | Capability | Status |
 | --- | --- |
-| C++ skeleton generation | target — see [CPP-Generator](CPP-Generator) |
-| Parent-asset resolution (loading the parent blueprint's package) | target |
+| C++ skeleton generation (pseudocode body generation retired 2026-09-10) | target — see [CPP-Generator](CPP-Generator) |
+| Parent-asset resolution (loading the parent blueprint's package) | **retired** 2026-09-10 (Gate G; D1 §7) — no cross-package parent load |
 | Macro / execution-graph expansion | target — see [[04-Advanced-Features/Graph|Graph]] |
 | Unversioned property schemas (`SchemaProvider`) | target — no such name exists in `src/`; only a partial mapping-driven `.usmap` path in `parsers/property_parser.py` |
 | Zen-layout packages | target — no Zen reader; all 54 tracked samples are legacy layout |
@@ -104,7 +105,7 @@ output is produced today.
 The serialization-side graph models still exist, in
 `src/uasset_read/models/core.py`: `FEdGraphPinType`, `UEdGraphPin`,
 `UEdGraphNode`, `UEdGraph`, `FMemberReference`. These are direct UE binary
-mappings consumed by `v2/blueprint_graph.py`; they are not a presentation layer.
+mappings consumed by `serializers/blueprint_graph.py`; they are not a presentation layer.
 
 ## Related
 

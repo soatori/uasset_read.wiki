@@ -24,10 +24,10 @@ Every page in this Wiki labels its claims as **current**, **target**,
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | CLI entry point | `python -m uasset_read` — **there is no `run.py`** |
 | Library entry point | `parse_package_document()` → `PackageDocument` |
-| Public surface | `uasset_read.__all__` == `['__version__', 'LogConfig', 'parse_package_document', 'ParseError', 'FArchive']` |
+| Public surface | `uasset_read.__all__` == `['__version__', 'parse_package_document', 'ParseError', 'FArchive']` |
 | Output | one JSON envelope: `format: "uasset_read.package"`, `format_version: "2.0"` |
 | Package layouts | `legacy` only (`zen` is target) |
-| Sources | 99 Python files under `src/uasset_read/`; top-level subpackages `kismet`, `models`, `parsers`, `serializers`, `v2` |
+| Sources | 95 Python files / ~27,600 lines under `src/uasset_read/`; top-level subpackages `kismet`, `models`, `parsers`, `serializers` |
 | Tests | `python -m pytest -q` over `tests/` — see [[07-Dev-Guide/Testing|Testing]] for current counts |
 
 ## Try it
@@ -47,9 +47,9 @@ print(len(doc.objects))     # every export is preserved, not only bIsAsset ones
 ```
 
 `PackageDocument` is a data model with **no `to_dict()` method** — JSON comes
-from `v2/projection.project_document()`, which is also where `view`
-(`semantic` / `raw` / `debug`) and per-object selection become available. The
-CLI has 21 flags and **no** view switch; [[06-Output/CLI|CLI]] lists them verbatim and
+from `projection.project_document()` (`src/uasset_read/projection.py`), which is
+also where `view` (`semantic` / `raw` / `debug`) and per-object selection become
+available. The CLI has 22 flags and **no** view switch; [[06-Output/CLI|CLI]] lists them verbatim and
 [[01-Getting-Started/Quick-Start|Quick-Start]] walks through both interfaces.
 
 ## Current capabilities
@@ -60,7 +60,8 @@ CLI has 21 flags and **no** view switch; [[06-Output/CLI|CLI]] lists them verbat
   and validated counts at trust boundaries.
 - **Tagged property parsing** — depth-gated (`package` / `object` / `asset` /
   `decode`).
-- **Semantic handlers** — 21 handler classes in `v2/handlers.py` covering the
+- **Semantic handlers** — 21 registered handler instances in
+  `parsers/asset_types/handlers_impl.py` covering the
   Blueprint family, DataTable/StringTable, Texture, Sound, Material family,
   Skeleton/Mesh/Physics, Niagara and animation types; each reports explicit
   `coverage` status.
@@ -81,8 +82,9 @@ graph IR (`PackageIR`, `ExportIR`, `GraphIR`, `NodeIR`, `PinIR` — there is no
 `models/ir.py`); Semantic JSON 1.x and Markdown output; the entry points
 `parse_single`, `parse_batch`, `diff_single`, `list_formats`,
 `build_semantic_ir`; and the retired CLI flags `--legacy-json`, `--markdown`,
-`--list-formats`, `--diff`, `--batch` (they are rejected, not silently
-ignored). [[06-Output/Renderers|Renderers]] and [[04-Advanced-Features/Linker|Linker]] are kept as **historical** records of
+`--list-formats`, `--diff` (they are rejected, not silently
+ignored). `--batch` is **live again** in the v2 CLI (`uasset_read.batch`
+report). [[06-Output/Renderers|Renderers]] and [[04-Advanced-Features/Linker|Linker]] are kept as **historical** records of
 what was removed.
 
 Animation IR (`models/ir_anim.py`) is the one IR that is still **current**.
@@ -133,13 +135,13 @@ Full list, plus the fixture gaps that cap what is proven: [[01-Getting-Started/C
 - [[05-Container-Systems/PAK|PAK]] · [[05-Container-Systems/IoStore|IoStore]] · [[05-Container-Systems/Raw-Files|Raw-Files]]
 
 **Output**
-- [[06-Output/CLI|CLI]] — the live `--help` surface, 21 flags (current)
+- [[06-Output/CLI|CLI]] — the live `--help` surface, 22 flags (current)
 - [[06-Output/Output-Format|Output-Format]] — `PackageDocument` v2 envelope (current)
-- [[06-Output/Formatters|Formatters]] — the projection layer in `v2/projection.py` (current)
+- [[06-Output/Formatters|Formatters]] — the projection layer in `projection.py` (current)
 - [[06-Output/Renderers|Renderers]] — v1 renderer system (**historical**, deleted)
 
 **Developer Guide**
-- [[07-Dev-Guide/Public-API|Public-API]] — the five public names and their signatures
+- [[07-Dev-Guide/Public-API|Public-API]] — the four public names and their signatures
 - [[07-Dev-Guide/Testing|Testing]] — test suite and markers
 - [[07-Dev-Guide/Contributing|Contributing]] — repository rules and workflow
 - [[07-Dev-Guide/UE-Reference|UE-Reference]] — tracing format facts to Unreal Engine source

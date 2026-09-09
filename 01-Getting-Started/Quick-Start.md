@@ -54,15 +54,16 @@ python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth decode
 python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth object --limit 5
 python -m uasset_read tests/samples/BP_CombatCharacter.uasset --max-bytes 20000
 
-# Strictness
-python -m uasset_read tests/samples/BP_CombatCharacter.uasset --tolerant   # default
+# Strictness (tolerant mode is the default; there is no --tolerant flag)
 python -m uasset_read tests/samples/BP_CombatCharacter.uasset --strict
 
 # List the package files discovered for an asset
 python -m uasset_read tests/samples/BP_CombatCharacter.uasset --list-package-files
 
+# Batch-parse every .uasset under a directory (uasset_read.batch report; --batch-format jsonl|json)
+python -m uasset_read --batch tests/samples
+
 # Preview (never perform) log cleanup
-python -m uasset_read --clean-logs
 ```
 
 A default run emits one `uasset_read.package` document. For the sample above:
@@ -92,8 +93,8 @@ These are **not** CLI options; the parser will reject them. Do not copy them
 from older documentation or from third-party uasset tools:
 
 `--view`, `--object`, `--objects`, `--extract-payload`, `--hex-view`,
-`--full-parse`, `--json`, `--verbose`, `--export`, `--schema`, `--asset-root`,
-`--include-parent-assets`, `--keep-latest`, `--max-total-bytes`.
+`--full-parse`, `--json`, `--verbose`, `--export`, `--schema`,
+`--keep-latest`, `--max-total-bytes`.
 
 The two log flags are named `--log-keep-latest` and `--log-max-total-mb`.
 View selection (`semantic` / `raw` / `debug`) and per-object selection exist
@@ -101,7 +102,7 @@ only in the Python API, not in the CLI.
 
 ### Retired v1 flags
 
-`--legacy-json`, `--markdown`, `--list-formats`, `--diff` and `--batch` were
+`--legacy-json`, `--markdown`, `--list-formats` and `--diff` were
 removed with the v1 pipeline. They are rejected rather than silently ignored:
 
 ```text
@@ -115,7 +116,7 @@ The CLI exits with status `2` on this, and also when the input file is missing
 ## Python API
 
 `parse_package_document` is the public entry point.
-`uasset_read.__all__` is exactly `['__version__', 'LogConfig',
+`uasset_read.__all__` is exactly `['__version__',
 'parse_package_document', 'ParseError', 'FArchive']` — nothing else is public.
 
 ```python
@@ -136,7 +137,7 @@ print(len(doc.diagnostics))   # structured diagnostics, not just exit codes
 JSON shape the CLI writes, project it:
 
 ```python
-from uasset_read.v2.projection import project_document
+from uasset_read.projection import project_document
 
 d = project_document(doc, view="semantic", depth="asset")
 print(d["format"])        # uasset_read.package
@@ -149,7 +150,7 @@ print(len(d["objects"]))  # 440
 
 Only `file_path` is positional; everything else is keyword-only:
 `tolerant=True`, `mappings_path=None`, `game=None`, `depth="asset"`
-(`package` / `object` / `asset` / `decode`), and `object_ids=None`.
+(`package` / `object` / `asset` / `decode`), `object_ids=None`.
 
 Full blueprint decoding is opt-in via `depth="decode"`, and `object_ids` narrows
 the expensive work to the objects you actually care about. Object ids use the

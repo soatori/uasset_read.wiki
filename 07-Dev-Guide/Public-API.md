@@ -1,7 +1,7 @@
 # Public API Reference
 
 > **Status: current — v2, `uasset_read` 0.6.0-dev.** The public surface is
-> exactly the five names in `uasset_read.__all__`. Everything else in the
+> exactly the four names in `uasset_read.__all__`. Everything else in the
 > package is internal and carries no stability promise. The v1 functions this
 > page used to document (`parse_single`, `parse_batch`, `diff_single`,
 > `list_formats`) and the `semantic/`, `renderers/`, `blueprint/`, `graph/`,
@@ -19,8 +19,7 @@
 | Name | Kind | Verified location |
 |------|------|-------------------|
 | `__version__` | str (`'0.6.0-dev'`) | `src/uasset_read/__init__.py` |
-| `LogConfig` | class | `src/uasset_read/config.py` |
-| `parse_package_document` | function | `src/uasset_read/v2/api.py` |
+| `parse_package_document` | function | `src/uasset_read/package.py` |
 | `ParseError` | exception | `src/uasset_read/exceptions.py` |
 | `FArchive` | class | `src/uasset_read/archive.py` |
 
@@ -39,7 +38,7 @@ parse_package_document(
     mappings_path: str | None = None,
     game: str | None = None,
     depth: Literal["package", "object", "asset", "decode"] = "asset",
-    object_ids: Sequence[str] | None = None,
+    object_ids: list[str] | None = None,
 ) -> PackageDocument
 ```
 
@@ -49,10 +48,12 @@ Everything after `file_path` is **keyword-only**.
 |-----------|---------|
 | `file_path` | Path to a `.uasset` / `.umap` file |
 | `tolerant` | Tolerant mode is the default; `False` is strict |
-| `mappings_path` | `.usmap` / `.jmap` type-mapping file |
+| `mappings_path` | `.usmap` type-mapping file |
 | `game` | Enable game-specific property readers |
 | `depth` | `package` (headers only) · `object` (properties) · `asset` (semantic) · `decode` (full) |
 | `object_ids` | Restrict output to the listed object ids |
+
+> `resolve_parents` / `parent_root` were removed 2026-09-10 when parent-asset resolution was retired (Gate G; D1 §7).
 
 Docstring first line: *"Parse a .uasset/.umap and return a v2 PackageDocument."*
 
@@ -69,11 +70,11 @@ project from, so no second parse is needed to change view or depth.
 
 ## What you get back
 
-`PackageDocument` fields (`src/uasset_read/v2/document.py`):
+`PackageDocument` fields (`src/uasset_read/models/document.py`):
 
 `package`, `objects`, `relations`, `dependencies`, `diagnostics`, `summary`, `depth`
 
-`ObjectRecord` fields (`src/uasset_read/v2/object_model.py`):
+`ObjectRecord` fields (`src/uasset_read/models/object_model.py`):
 
 `table_index`, `name`, `class_name`, `class_ref`, `outer_ref`, `super_ref`,
 `template_ref`, `flags`, `roles`, `serial_region`, `status`, `properties`,
@@ -95,7 +96,7 @@ sub-object) and never filters other objects out of `objects`.
 
 ## Serialized form
 
-When a document is projected to JSON (`src/uasset_read/v2/projection.py`):
+When a document is projected to JSON (`src/uasset_read/projection.py`):
 
 - `format` == `"uasset_read.package"`
 - `format_version` == `"2.0"`
@@ -114,14 +115,14 @@ serialized shape of the `ObjectRecord` model class.
 ## Views and depth are Python-side
 
 The CLI has **no** `--view` flag: view and section selection are
-`project_document(...)` concerns in `src/uasset_read/v2/projection.py`
+`project_document(...)` concerns in `src/uasset_read/projection.py`
 (internal). Likewise there is no `--object` flag; selecting objects by id is
 the `object_ids` parameter above. See [[06-Output/CLI|CLI]] for the exact CLI
 surface.
 
 ## Agent tools (internal)
 
-`src/uasset_read/v2/agent_tools.py` defines six tool functions:
+`src/uasset_read/agent_tools.py` defines six tool functions:
 `inspect_package`, `list_objects`, `get_object`, `list_dependencies`,
 `get_diagnostics`, `extract_payload`.
 
@@ -132,13 +133,13 @@ rather than embedded by design.
 
 ## Handlers (internal)
 
-`src/uasset_read/v2/handlers.py` defines 21 `*Handler` classes — 20 concrete
-handlers plus the `AssetHandler` structural `Protocol` (`v2/handlers.py:32`).
+`src/uasset_read/parsers/asset_types/handlers_impl.py` defines 21 `*Handler` classes — 20 concrete
+handlers plus the `AssetHandler` structural `Protocol` (`handlers_impl.py:20`).
 The internal `_HANDLERS` list holds 21 instances of those 20 concrete classes
 (`BlueprintFamilyHandler` is registered twice — once for the
 `Blueprint`/`BlueprintGeneratedClass` pair under domain `blueprint`, once for the
 `AnimBlueprint`/`AnimBlueprintGeneratedClass` pair under domain `anim_blueprint`;
-`v2/handlers.py:1388-1390`); `AssetHandler` is a `Protocol` and is
+`handlers_impl.py:1236-1238`); `AssetHandler` is a `Protocol` and is
 **not** itself registered:
 
 `AnimBlendSpaceHandler`, `AnimCompositeHandler`, `AnimLayerInterfaceHandler`,
@@ -150,12 +151,13 @@ The internal `_HANDLERS` list holds 21 instances of those 20 concrete classes
 `TexturePayloadHandler`, `UserDefinedEnumHandler`, `UserDefinedStructHandler`
 
 Verified real at `depth="decode"`: **VarType decoding** (`FEdGraphPinType`,
-`v2/handlers.py`) and **Kismet decompilation** (`v2/package/legacy.py` calling
+`handlers_impl.py`) and **Kismet decompilation** (`parsers/legacy_reader.py` calling
 `extract_kismet_decompiled` in `src/uasset_read/kismet/decompile_bridge.py`),
 covered by `tests/test_blueprint_decode.py`.
 
-Not implemented: **C++ skeleton generation** (no `cpp_gen/` in `src/`) and
-**parent-asset resolution**. These are target work, not API gaps to work around.
+Not implemented: **C++ skeleton generation** (no `cpp_gen/` in `src/`).
+Parent-asset resolution was retired 2026-09-10 (Gate G product decision); these
+are target gaps, not API gaps to work around.
 
 ## The one surviving IR layer
 
@@ -180,9 +182,7 @@ subject to change:
 | `src/uasset_read/serializers/` | `read_package_summary` (`package_summary.py`), `read_property_tag` (`property_tags.py`) |
 | `src/uasset_read/parsers/custom_properties.py` | `register_custom_property`, `handle_custom_property` |
 | `src/uasset_read/parsers/property_parser.py` | tagged-property path; mapping-driven unversioned path is **partial** |
-| `src/uasset_read/kismet/` | `FKismetArchive`, `FunctionBodyBuilder`, `parse_bytecode_stream`, `extract_kismet_decompiled`, `FunctionScriptReadResult`, `UE5_SERIALIZATION_CONTROL_VERSION` (= 1011) |
-| `src/uasset_read/debug.py` | `HexViewEntry` |
-| `src/uasset_read/project_logging.py` | `log_context`, `cleanup_project_logs` |
+| `src/uasset_read/kismet/` | `FKismetArchive`, `decompile_bridge expression results (generators retired 2026-09-10)`, `parse_bytecode_stream`, `extract_kismet_decompiled`, `FunctionScriptReadResult`, `UE5_SERIALIZATION_CONTROL_VERSION` (= 1011) |
 | `src/uasset_read/package.py` | package bundle discovery |
 
 Library code returns structured diagnostics and does not configure
@@ -204,8 +204,8 @@ unavailable:
 - `src/uasset_read/link/` — linker/UObject layer (`PackageLinker`,
   `UObjectInstance`)
 - `src/uasset_read/graph/`, `src/uasset_read/blueprint/` — graph-execution and
-  blueprint-extraction layers; now handled by `v2/blueprint_graph.py` and
-  `v2/handlers.py`
+  blueprint-extraction layers; now handled by `serializers/blueprint_graph.py`
+  and `parsers/asset_types/handlers_impl.py`
 - `src/uasset_read/pak/`, `src/uasset_read/iostore/`, `src/uasset_read/bulk/`,
   `src/uasset_read/objects/`, `src/uasset_read/cpp_gen/` — **do not exist**;
   there is no PAK reader, no IoStore reader, no bulk-data API and no C++
@@ -223,8 +223,14 @@ unavailable:
   those classes.
 
 The retired CLI flags `--legacy-json`, `--markdown`, `--list-formats`,
-`--diff` and `--batch` now exit with an error stating they were removed
-together with the v1 pipeline.
+and `--diff` now exit with an error stating they were removed
+together with the v1 pipeline. The 2026-09 cleanup additionally deleted
+`debug.py` (hex-view chain: `HexViewEntry`, `_record_hex_view`,
+`get_mmap_info`), `bounded_events.py` (`BoundedEventBuffer`), `config.py`
+(the `--tolerant` CLI flag became `--strict`; LogConfig and log cleanup retired 2026-09-10), and
+`parsers/asset_types/handlers.py` (superseded by `handlers_impl.py`);
+`OffsetRangeDiagnostic`/`DiagnosticSeverity` and `ErrorContext`
+(`ParseError.context`) are gone too.
 
 **Related**: [[06-Output/CLI|CLI]] · [[02-Architecture/Pipeline|Pipeline]] ·
 [[07-Dev-Guide/Testing|Testing]]

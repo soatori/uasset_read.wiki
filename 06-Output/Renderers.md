@@ -29,13 +29,14 @@ The deletion is executed fact, not a target:
   deprecated legacy output format; the format registry
   (`core.list_formats`, `--list-formats`) because one format leaves nothing to
   list. The only v2 output is `PackageDocument` JSON.
-- `--markdown`, `--legacy-json`, `--list-formats`, `--diff` and `--batch` are
+- `--markdown`, `--legacy-json`, `--list-formats` and `--diff` are
   **retired flags** that now abort with
   `... was removed together with the v1 pipeline ...`. See [[06-Output/CLI|CLI]].
-- `--batch` and `--diff` are handled differently from the three rows above:
-  those **flags** are retired and error out, while §5 records the underlying
-  batch/diff *workflow capabilities* as deferred pending a separate product
-  decision. Neither status makes a retired flag usable today.
+- `--diff` is handled differently from the three rows above: this **flag** is
+  retired and errors out, while §5 records the underlying diff *workflow
+  capability* as deferred pending a separate product decision. (`--batch` was
+  likewise retired with v1 but has since come back as a live v2 batch mode; the
+  old v1 batch report format is still gone.)
 - `docs/designs/README.md` in the main repository records the remaining
   **Gate C doc-sync** item precisely because wiki pages presented this deleted
   layer as current. This page's historical framing is that correction; do not
@@ -84,9 +85,9 @@ on this page fail at import time; each of these was re-checked against
 | Format registry + `get_renderer("markdown")` | none — there is exactly one output format, no registry and no pluggable interface |
 | `MarkdownRenderer` → Markdown + Mermaid | nothing; Markdown output is `wontfix` and does not exist |
 | `render_semantic_json()` / Semantic JSON 1.x (`format: "uasset_read.asset_semantic"`) | `project_document()` + `json.dumps()` → `uasset_read.package` `format_version "2.0"` |
-| `PackageIR`, `SemanticIR`, `build_package_ir()`, `build_semantic_ir()`, `ir_builder.py` | `PackageDocument` of `ObjectRecord`s (`v2/document.py`, `v2/object_model.py`) |
+| `PackageIR`, `SemanticIR`, `build_package_ir()`, `build_semantic_ir()`, `ir_builder.py` | `PackageDocument` of `ObjectRecord`s (`models/document.py`, `models/object_model.py`) |
 | `RenderOptions.output_level` `"standard"` / `"debug"` | the projection `view` axis `semantic` / `raw` / `debug` (different mechanism, similar intent) |
-| `RenderOptions.hex_view` | library-level `FArchive.enable_hex_view()` / `get_hex_view_entries()` in `src/uasset_read/archive.py`; off by default, no CLI flag, not enabled by any v2 parse path |
+| `RenderOptions.hex_view` | none — the library-level hex-view recording in `archive.py` (`enable_hex_view()` / `get_hex_view_entries()`) was also fully deleted in the 2026-09 cleanup |
 | `RenderOptions.include_schema` | no counterpart; property descriptions live in `objects[].properties` / `properties_summary` |
 | `parse_single(path, format=...)` | `parse_package_document(file_path, *, tolerant, mappings_path, game, depth, object_ids)` |
 | `--markdown`, `--list-formats` | retired flags that error out |

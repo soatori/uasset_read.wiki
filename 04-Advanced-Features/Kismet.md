@@ -1,14 +1,14 @@
 # Kismet Decompilation
 
 > **Status: current.** `kismet/` is implemented and is wired into the v2
-> package pipeline: `v2/package/legacy.py` imports
+> package pipeline: `parsers/legacy_reader.py` imports
 > `extract_kismet_decompiled` from `kismet/decompile_bridge.py`, and
 > `BlueprintFamilyHandler` surfaces the result as `semantic.functions`. It is
 > covered by `tests/test_blueprint_decode.py in the main repository`.
 > Kismet decompilation is **not** a planned or unmigrated feature.
 
 `kismet/` is an internal package: it is not part of `uasset_read.__all__`
-(`__all__` is `__version__`, `LogConfig`, `parse_package_document`,
+(`__all__` is `__version__`, `parse_package_document`,
 `ParseError`, `FArchive`). Reach it through `parse_package_document(...,
 depth="decode")` or `python -m uasset_read file.uasset --depth decode`.
 
@@ -27,7 +27,7 @@ kismet/
 ├── property_pointer.py     # property pointer resolution
 ├── result.py               # KismetDecompiledResult, infer_bytecode_confidence
 ├── tokens.py               # EExprToken definitions
-├── translator.py           # MathFunctionCleaner, KismetTranslator (AST → C++ text)
+├── body_builder.py / jump_analyzer.py / translator.py — retired 2026-09-10 (Gate K)           # KismetTranslator (AST → C++ text)
 ├── ufunction_reader.py     # serialized UFunction script reader (#77)
 ├── value_types.py          # value type definitions
 └── expressions/            # 15 expression modules + __init__
@@ -95,10 +95,10 @@ the parse.
 | --- | --- |
 | `function_name` | e.g. `ExecuteUbergraph_MyBP` |
 | `signature` | e.g. `void ExecuteUbergraph_MyBP(int32 EntryPoint)` |
-| `cpp_code` | multi-line indented C++-style pseudocode |
+| `expressions` | multi-line indented C++-style pseudocode |
 | `expressions` | raw `KismetExpression` list, for debugging |
 | `bytecode_source`, `bytecode_status` | provenance / outcome of the bytecode read |
-| `translation_status` | outcome of the AST → text step |
+| `bytecode_status` | outcome of the AST → text step |
 | `parameters`, `return_type`, `native_signature` | native-signature data when available |
 | `local_variables` | declared `[{name, type}]` but **currently unpopulated** (source comment) |
 | `error_code` | `str | None` |
@@ -109,14 +109,14 @@ logic_source="current_asset")` classifies a function body's confidence;
 
 ## How it reaches the v2 document
 
-1. `v2/package/legacy.py` calls `extract_kismet_decompiled(...)` and keys each
+1. `parsers/legacy_reader.py` calls `extract_kismet_decompiled(...)` and keys each
    result to its owning graph export via `_resolve_graph_owner(...)`.
 2. `BlueprintFamilyHandler` emits, at decode depth,
-   `semantic.functions[] = [{function_name, signature, cpp_code,
-   bytecode_status, translation_status}]`.
+   `semantic.functions[] = [{function_name, signature, expressions,
+   bytecode_status, bytecode_status}]`.
 3. A coverage entry `blueprint.kismet` (or `anim_blueprint.kismet`) is appended
    with `status="present"` and `detail` built as `f"{len(kismet)} functions"`
-   (`v2/handlers.py:1168`) — e.g. `export:1` of
+   (`handlers_impl.py:1006`) — e.g. `export:1` of
    `tests/samples/BP_CombatCharacter.uasset` at `depth="decode"` yields
    `feature="blueprint.kismet"`, `status="present"`, `detail="3 functions"`.
 
@@ -144,9 +144,7 @@ were removed from this diagram.
 
 - **Two-phase translation** — bytecode → `KismetExpression` AST → C++-style text
   (`bytecode_extractor.py`, then `translator.py`).
-- **`MathFunctionCleaner`** (`translator.py:27`) — rewrites generated-looking
-  calls such as `Add_IntInt(a, b)` into operator form.
-- **`KismetTranslator`** (`translator.py:466`) — AST → text.
+- **`KismetTranslator`** (`translator.py`) — AST → text.
 - **Jump analysis first** (`jump_analyzer.py`) so structured blocks can be
   re-emitted by `body_builder.py`.
 
@@ -172,15 +170,15 @@ Custom-version lookups use two GUIDs that are **defined in `versioning.py`, not
 in this module** (they are imported into `ufunction_reader.py`):
 
 ```
-versioning.py:28  FRAMEWORK_GUID = "3f74fccf8044b043df14919373201d17"
-versioning.py:29  CORE_GUID      = "3cc15e37fb48e406f08400b57e712a26"
+versioning.py:23  FRAMEWORK_GUID = "3f74fccf8044b043df14919373201d17"
+versioning.py:24  CORE_GUID      = "3cc15e37fb48e406f08400b57e712a26"
 ```
 
 ## Limits
 
 Kismet output is bounded like the rest of the decode path; see [[04-Advanced-Features/Graph|Graph]] for the
 graph/node/pin caps. Deprioritised: there is no per-function byte budget, and
-`cpp_code` is emitted whole.
+`expressions` is emitted whole.
 
 ## Related
 

@@ -2,9 +2,10 @@
 
 **Status: current** (v2, `uasset_read 0.6.0-dev`).
 
-`src/uasset_read/models/` (in the main repository) holds seven modules:
-`asset_metadata.py`, `core.py`, `diagnostics.py`, `fallback.py`, `ir_anim.py`,
-`properties.py` and a docstring-only `__init__.py`. `__init__.py` re-exports
+`src/uasset_read/models/` (in the main repository) holds nine modules:
+`asset_metadata.py`, `core.py`, `diagnostics.py`, `document.py`, `fallback.py`,
+`ir_anim.py`, `object_model.py`, `payloads.py`, `properties.py` and a
+docstring-only `__init__.py`. `__init__.py` re-exports
 nothing — import the submodule you need.
 
 Two boundaries matter when reading this page:
@@ -12,9 +13,10 @@ Two boundaries matter when reading this page:
 - `models/core.py` contains **UE serialization models** — direct dataclass
   mappings of the binary format, built by the `serializers/graph*.py` readers.
   It is not a presentation or IR layer.
-- The v2 document model (`PackageDocument`, `ObjectRecord`, …) does **not** live
-  here; it lives in `src/uasset_read/v2/`. See
-  [Document model (outside `models/`)](#document-model-outside-models).
+- The v2 document model (`PackageDocument`, `ObjectRecord`, …) now also lives
+  in `models/` (`document.py`, `object_model.py`); the former `v2/`
+  subpackage referenced by older revisions of this page no longer exists. See
+  [Document model](#document-model).
 
 ## Serialization Models — `models/core.py`
 
@@ -52,27 +54,31 @@ Consumers: `serializers/graph.py`, `serializers/graph_node.py`,
 | Model | Description |
 |-------|-------------|
 | `FallbackReason` | `str` enum: `UNSUPPORTED_TYPE`, `UNSUPPORTED_STRUCT`, `PARSE_ERROR`, `PARTIAL_PARSE`, `MISSING_MAPPING`, `CUSTOM_PAYLOAD`, `SIZE_EXCEEDED` |
-| `PropertyFallback` | Subclass of `PropertyValue` returned for unknown/corrupted properties instead of `None`; `kind == "unknown_property"` |
+| `PropertyFallback` | Subclass of `PropertyValue` returned for unknown/corrupted properties instead of `None`; `kind == "unknown_property"`; the `from_tag(tag, reason, ...)` classmethod builds one from a `PropertyTag` (used by the `property_parser` fallback sites) |
 | `StructFallback` | CUE4Parse-style `FStructFallback` equivalent with `to_dict()` (hex-limited raw data); `kind == "struct_fallback"` |
 
 `parse_property_value()` returns `PropertyFallback` for any unregistered
-property type name; `v2/properties.py` normalizes both classes into the JSON
-value model.
+property type name (via `PropertyFallback.from_tag`); `parsers/properties_v2.py`
+normalizes both classes into the JSON value model.
 
 ## Diagnostics Models — `models/diagnostics.py`
 
 | Model | Description |
 |-------|-------------|
-| `DiagnosticSeverity` | Enum: `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
-| `OffsetRangeDiagnostic` | Offset/range anomaly record with `to_dict()` and `is_structural()` |
 | `StructuredDiagnostic` | Stable-coded record: `code`, `severity`, `asset`, `stage`, `object_id`, `offset`, `raw_value`, `ue_version`, `fallback`, `message` |
-| `DIAGNOSTIC_CODE_*` constants | `name_index_out_of_range`, `fstring_all_null`, `fstring_length_exceeds_limit`, `invalid_serial_size`, `invalid_serial_offset`, `unknown_serialization_control_bits` |
+| `Diagnostic` | `PackageDocument` channel record: `severity` (`info|warning|error|critical`), `code`, `message`, `stage`, `object_id`, `offset`, `size`, `effect`, `recoverable`; `to_dict()` drops `None` fields |
+| `DIAGNOSTIC_CODE_*` constants | `DIAGNOSTIC_CODE_INVALID_SERIAL_SIZE`, `DIAGNOSTIC_CODE_INVALID_SERIAL_OFFSET`; other stable codes (e.g. `fstring_all_null`, `name_index_out_of_range`) are passed as literals to `_record_structured_diagnostic()` |
 
-These are the reader-layer diagnostics collected by `archive.py` and
+`DiagnosticSeverity` and `OffsetRangeDiagnostic` were deleted in the 2026-09
+cleanup wave — severity is a plain string field now, and offset/range anomalies
+are either raised (`ParseError`/`ExportBoundsExceeded`) or recorded as
+stable-coded `StructuredDiagnostic`s.
+
+These are the reader-layer diagnostics collected by `archive.py` (only
+`_structured_diagnostics` is exposed, via `get_structured_diagnostics()`) and
 `serializers/`. The v2 document carries its own, projection-facing record:
-`v2/diagnostics.Diagnostic` (`severity`, `code`, `message`, `stage`,
-`object_id`, `offset`, `size`, `effect`, `recoverable`), which is what the JSON
-`diagnostics` arrays contain.
+`models/diagnostics.Diagnostic` (same module, listed above), which is what the
+JSON `diagnostics` arrays contain.
 
 ## Animation IR — `models/ir_anim.py` (current)
 
@@ -102,23 +108,26 @@ and the conventional raw-payload keys `raw_bytes` / `raw_data`, and
 metadata. Used by `parsers/asset_types/property_metadata.py` so opaque byte
 blobs never reach the document.
 
-## Document Model (outside `models/`)
+## Document Model
 
-**Current** v2 model — `src/uasset_read/v2/`:
+**Current** v2 model — the former `v2/` subpackage modules live in `models/`
+(and `archive.py` / `package.py`) after the package-first flattening:
 
 | Module | Classes |
 |--------|---------|
-| `v2/document.py` | `PackageDocument` (`source`, `package`, `objects`, `relations`, `dependencies`, `diagnostics`, `summary`, `depth`), `PackageInfo`, `Summary` |
-| `v2/object_model.py` | `ObjectRecord`, `ObjectStatus`, `CoverageEntry`, `ObjectRef`, `Region`, `Relation`, `Dependency`, `ROLES_ASSET` / `ROLES_GENERATED_CLASS` / `ROLES_CDO` |
-| `v2/diagnostics.py` | `Diagnostic` |
-| `v2/source.py` | `Source` (Protocol), `SourceInfo`, `FileSource`, `MemorySource`, `SliceReader` |
-| `v2/properties.py` | `normalize_property_bag()` — value-model projection |
-| `package.py` | `PackageArchive`, `PackageBundle`, `FileSystemPackageProvider` — package + sidecar discovery (top-level module, not part of `models/`) |
+| `models/document.py` | `PackageDocument` (`source`, `package`, `objects`, `relations`, `dependencies`, `diagnostics`, `summary`, `payloads`, `depth`, optional `package_trailer`/`data_resource_map`), `PackageInfo`, `Summary` |
+| `models/object_model.py` | `ObjectRecord`, `ObjectStatus`, `CoverageEntry`, `ObjectRef`, `Region`, `Relation`, `Dependency`, `ROLES_ASSET` / `ROLES_GENERATED_CLASS` / `ROLES_CDO` |
+| `models/diagnostics.py` | `Diagnostic`, `StructuredDiagnostic` |
+| `models/payloads.py` | `PayloadDescriptor`, `extract_payload_bytes()` |
+| `archive.py` | `Source` (Protocol), `SourceInfo`, `FileSource`, `MemorySource`, `SliceReader` |
+| `parsers/properties_v2.py` | `normalize_property_bag()` — value-model projection |
+| `package.py` | `PackageArchive`, `PackageBundle`, `FileSystemPackageProvider` — package + sidecar discovery (top-level module) |
 
 `SourceInfo.kind` is typed `str` with the literal set `loose | pak | iostore |
 memory`; only `loose` is produced today, so `pak`/`iostore`/`memory` are
 **reserved, target-only** values. The `payloads` array in projected output is
-always `[]` — payload extraction is deferred (`v2/payloads.py`, issue #621).
+always `[]` — payload extraction is deferred (`models/payloads.py`,
+`agent_tools.extract_payload`, issue #627).
 
 ## Removed / Superseded Models
 
@@ -128,10 +137,11 @@ old notes to current code; none of them is available.
 
 | Removed name | Current replacement |
 |--------------|---------------------|
-| `models/ir.py` — `PackageIR`, `ExportIR`, `GraphIR`, `NodeIR`, `PinIR`, the IR Builder and the renderer registry | Removed with the v1 pipeline. Graph data is projected by `v2/blueprint_graph.py` + `v2/handlers.py` |
+| `models/ir.py` — `PackageIR`, `ExportIR`, `GraphIR`, `NodeIR`, `PinIR`, the IR Builder and the renderer registry | Removed with the v1 pipeline. Graph data is projected by `serializers/blueprint_graph.py` + `parsers/asset_types/handlers_impl.py` |
 | `K2NodeCallFunction`, `K2NodeEvent`, `K2NodeKnot`, `EdGraphNodeComment`, `K2NodeEnhancedInputAction`, `K2NodeFunctionEntry` | Not classes in the current code. Node readers are functions in `serializers/graph_node.py`: `read_k2node_call_function`, `read_k2node_event`, `read_k2node_knot`, `read_edgraph_node_comment`, `read_k2node_enhanced_input`, `read_k2node_functionentry` |
-| `ParseResult`, `StatusInfo`, `ExportParseStatus` | `v2/object_model.ObjectStatus` (`parse`: `complete|partial|opaque|failed`, `semantic`: `complete|partial|unavailable|not_requested`) plus `v2/diagnostics.Diagnostic` |
-| `BlueprintMetadata`, `BlueprintVariable`, `BlueprintFunction`, `BlueprintEvent`, `FunctionParameter`, `MulticastDelegate` | Blueprint semantics are produced by `v2/handlers.BlueprintFamilyHandler`; pin/variable types decode into `models/core.FEdGraphPinType` |
+| `ParseResult`, `StatusInfo`, `ExportParseStatus` | `models/object_model.ObjectStatus` (`parse`: `complete|partial|opaque|failed`, `semantic`: `complete|partial|unavailable|not_requested`) plus `models/diagnostics.Diagnostic` |
+| `OffsetRangeDiagnostic`, `DiagnosticSeverity` (deleted 2026-09 cleanup) | Stable-coded `StructuredDiagnostic` / document-channel `Diagnostic`; severity is a plain string |
+| `BlueprintMetadata`, `BlueprintVariable`, `BlueprintFunction`, `BlueprintEvent`, `FunctionParameter`, `MulticastDelegate` | Blueprint semantics are produced by `handlers_impl.BlueprintFamilyHandler`; pin/variable types decode into `models/core.FEdGraphPinType` |
 | `VectorValue`, `RotatorValue`, `ScaleValue` | Binary struct decoders in `parsers/binary_or_native_handlers.py` (`_decode_vector`, `_decode_rotator`, `_decode_quat`, …) return plain dicts such as `{"kind": "struct_binary_decoded", "struct_type": …, "fields": …}` — there is no transform model class |
 
 **Related**: [[03-Core-Modules/Parsers|Parsers]] · [[03-Core-Modules/Serializers|Serializers]] · [[02-Architecture/IR|IR]]

@@ -14,12 +14,9 @@ this wiki is **historical** and cannot run.
 ```text
 usage: uasset_read [-h] [--version] [--depth {package,object,asset,decode}]
                    [--limit LIMIT] [--max-bytes MAX_BYTES] [--output FILE]
-                   [--mappings FILE] [--game NAME] [--tolerant] [--strict]
-                   [--log-level {debug,info,warning,error,off}]
-                   [--log-dir DIR] [--log-cleanup | --no-log-cleanup]
-                   [--log-keep-latest N] [--log-max-total-mb MB]
-                   [--log-max-bytes BYTES] [--log-backup-count N]
-                   [--log-format {text,json}] [--clean-logs]
+                   [--mappings FILE] [--game NAME] [--strict]
+                                                         [--batch [DIR]]
+                   [--batch-format {jsonl,json}] 
                    [--list-package-files]
                    [file]
 
@@ -32,12 +29,13 @@ python -m uasset_read --version          # -> uasset_read 0.6.0-dev
 ```
 
 `file` is a **single optional positional** argument: the path to one
-`.uasset`/`.umap` file. The CLI parses one package per run — there is no
-directory argument and no batch mode.
+`.uasset`/`.umap` file. The default path parses one package per run;
+`--batch DIR` walks a directory and emits an `uasset_read.batch` report
+instead (see Batch below).
 
 ## Live Flags
 
-This is the complete flag set (21 flags plus the positional `file`). Anything
+This is the complete flag set (17 flags plus the positional `file`). Anything
 not listed here does not exist.
 
 ### Positional
@@ -73,11 +71,9 @@ CLI output is always `view: "semantic"`. See [[06-Output/Formatters|Formatters]]
 | `--output` | `FILE` | Write output to file instead of stdout |
 | `--mappings` | `FILE` | Load `.usmap`/`.jmap` type mappings |
 | `--game` | `NAME` | Enable game-specific property readers |
-| `--tolerant` | switch | Enable tolerant mode (default) |
 | `--strict` | switch | Disable tolerant mode |
 
-Effective mode is `tolerant = not args.strict`, so `--tolerant` is a no-op
-against the already-default `True`, and `--strict` wins when both are given.
+Effective mode is `tolerant = not args.strict`.
 
 `--mappings` is loaded through `TypeMappingsProvider.from_file(...)` inside the
 legacy reader. Unversioned property support driven by mappings is **partial**:
@@ -87,36 +83,25 @@ than decoded field-by-field. There is no `SchemaProvider` in
 
 ### Logging controls
 
+**Retired 2026-09-10 (Gate L).** There is no file logging and no `--clean-logs` cleanup path. Leftover `./log` directories from older releases are the user's responsibility.
+
+### Batch
+
 | Flag | Values / type | Default | Description |
 |------|---------------|---------|-------------|
-| `--log-level` | `{debug, info, warning, error, off}` | unset → `debug` in `LogConfig` | File log level: debug, info, warning, error, or off |
-| `--log-dir` | `DIR` | unset → `./log` | Write project logs to DIR instead of ./log |
-| `--log-cleanup` / `--no-log-cleanup` | `BooleanOptionalAction` | enabled | Clean old run logs automatically (default: enabled) |
-| `--log-keep-latest` | `N` (int) | unset → 20 | When cleanup is enabled, keep only the newest N complete runs |
-| `--log-max-total-mb` | `MB` (int) | unset → 500 MiB | When `--log-cleanup` is set, cap total log storage to MB megabytes |
-| `--log-max-bytes` | `BYTES` (int) | 10000000 | Max size per log file in bytes (default: 10MB) |
-| `--log-backup-count` | `N` (int) | 5 | Number of backup log files to keep (default: 5) |
-| `--log-format` | `{text, json}` | `text` | Log output format: text (default) or json |
+| `--batch` | optional `DIR` | unset | Batch parse: all `.uasset` files under DIR (`.` when the value is omitted); runs before the positional `file` is validated |
+| `--batch-format` | `{jsonl, json}` | `jsonl` | `jsonl`: one compact JSON per line; `json`: an `uasset_read.batch` `format_version "1.0"` array report with `total`/`succeeded`/`failed`/`results` (plus `errors` when any file failed) |
 
-`--log-cleanup` and `--no-log-cleanup` are one option pair (argparse
-`BooleanOptionalAction`); `--help` lists them as a single entry
-`--log-cleanup | --no-log-cleanup`.
-
-**What these flags actually drive today (current).** Library code does not
-configure process-global logging, and the log-writing machinery was deleted with
-the v1 pipeline. `_log_config_from_args()` builds a `LogConfig`, but only
-`dir`, `keep_latest` and `max_total_bytes` are read — by the `--clean-logs` path
-(see `src/uasset_read/config.py` and `src/uasset_read/project_logging.py` in the
-main repository). `--log-level`, `--log-max-bytes`, `--log-backup-count`,
-`--log-format` and the `--log-cleanup` pair are accepted and carried in
-`LogConfig` without a live consumer; several are documented in the source
-docstring as historical fields.
+Batch mode is **live** in the v2 CLI: each file goes through the same
+`parse_package_document` + `project_document` path, gains a `_source_file` key,
+and per-file failures become `_error: true` entries rather than aborting the
+run. Batch errors on non-parse problems: not a directory or no `.uasset` files
+found both exit `2`.
 
 ### Utility
 
 | Flag | Description |
 |------|-------------|
-| `--clean-logs` | Dry-run log cleanup plan and exit; never deletes files |
 | `--list-package-files` | List discovered package files |
 
 `--clean-logs` runs before the positional `file` is validated, so it needs no
@@ -146,7 +131,7 @@ entries are **not** exercised by the test corpus.
 
 ## Retired Flags
 
-These five flags are recognised only to be rejected. They error out because they
+These four flags are recognised only to be rejected. They error out because they
 were removed together with the v1 pipeline:
 
 | Retired flag | Replacement |
@@ -155,17 +140,19 @@ were removed together with the v1 pipeline:
 | `--markdown` | none — Markdown output no longer exists, see [[06-Output/Renderers|Renderers]] |
 | `--list-formats` | none — there is one output format |
 | `--diff` | none in the CLI; the underlying diff workflow is **deferred**, not replaced |
-| `--batch` | none in the CLI; the underlying batch workflow is **deferred**, not replaced |
+| `--include-parent-assets` | none — parent-asset resolution retired 2026-09-10 (Gate G; D1 §7) |
+| `--asset-root` | none — parent-asset resolution retired 2026-09-10 (Gate G; D1 §7) |
 
 Only the *flags* are gone. `docs/designs/2026-08-31-v1-retirement-plan.md` §5 in
-the main repository records `--batch` and `--diff` capabilities as deferred
-pending a separate product decision, while Markdown, Semantic 1.x JSON and the
-format registry are closed as `wontfix` forever. Neither status makes a flag
-usable today.
+the main repository records the `--diff` capability as deferred pending a
+separate product decision, while Markdown, Semantic 1.x JSON and the format
+registry are closed as `wontfix` forever. (`--batch` was retired with v1 but has
+since come back as the live v2 batch mode documented above; the old v1
+`--batch-dir` option does not exist.)
 
 ```text
-Rejected input:  python -m uasset_read --batch dir/
- stderr:         uasset_read: error: --batch was removed together with the v1
+Rejected input:  python -m uasset_read --diff a b
+ stderr:         uasset_read: error: --diff was removed together with the v1
                  pipeline; the v2 document output (--depth) is the only parse path
 ```
 
@@ -173,9 +160,7 @@ That command produces no document and no output file; it is shown only so the
 rejection text is recognisable. Do not treat it as a supported invocation.
 
 The check runs before `parse_args()`, so a retired flag exits **2** (argparse's
-own error status), not 3. Batch mode, its `--batch-dir` option, and its stderr
-`Batch export complete: N files / Success / Failed` report are all **removed**;
-the batch report no longer appears from any code path.
+own error status), not 3.
 
 ## Flags That Do Not Exist
 
@@ -189,13 +174,16 @@ option in `create_parser()`. Any of them is an unknown-argument error
   Agent tool (`code="PAYLOAD_EXTRACTION_DEFERRED"`, `available_ids=[]`, reads no
   bytes).
 - `--json` — there is no format switch; output is always the package document.
-- `--full-parse`, `--verbose`, `--function-graphs`, `--export`, `--schema`,
-  `--asset-root`, `--include-parent-assets` — v1-era options, gone.
-- `--hex-view` — never a v2 flag. Hex-view recording survives only as a
-  **library-level** `FArchive` capability (`enable_hex_view()`,
-  `set_hex_view_context()`, `get_hex_view_entries()` in
-  `src/uasset_read/archive.py` in the main repository). It is off by default and
-  no v2 parse path or CLI flag turns it on.
+- `--full-parse`, `--verbose`, `--function-graphs`, `--export`, `--schema` —
+  v1-era options, gone.
+- `--include-parent-assets`, `--asset-root` — retired 2026-09-10; parent-asset
+  resolution is abandoned (see Retired Flags).
+- `--tolerant` — removed in the 2026-09 cleanup; tolerant mode is simply *not
+  passing* `--strict` (`tolerant = not args.strict`).
+- `--hex-view` — never a v2 flag, and the hex-view recording subsystem behind it
+  is gone too: `enable_hex_view()`, `set_hex_view_context()` and
+  `get_hex_view_entries()` were deleted from `src/uasset_read/archive.py`
+  (2026-09), along with the `key=` parameters on the read methods.
 - `--keep-latest`, `--max-total-bytes` — never existed; the real names are
   `--log-keep-latest` and `--log-max-total-mb`.
 
@@ -207,7 +195,7 @@ against `v0.6.0-dev`.
 
 | Code | Meaning | Verified trigger / stderr line |
 |------|---------|--------------------------------|
-| `0` | Success | Normal document output; also `--clean-logs` and `--list-package-files`, which print and exit 0 |
+| `0` | Success | Normal document output; `--batch` completion; also `--clean-logs` and `--list-package-files`, which print and exit 0 |
 | `1` | Parse error that escaped the parse/projection path | `Error: Invalid package tag: 0x0` on a file whose package tag is unreadable |
 | `2` | File not found / not a file | `Error: File not found: <arg>`; `Error: Not a file: <arg>` when the argument is a directory |
 | `2` | Retired v1 flag | `uasset_read: error: --markdown was removed together with the v1 pipeline; ...` |
@@ -303,10 +291,9 @@ plus diagnostics carrying `code: "TRUNCATED"` and, if nothing at all fit,
 
 - **stdout**: document JSON only (and the `--list-package-files` / `--clean-logs`
   reports).
-- **stderr**: `Output written to ...`, all `Error: ...` lines, argparse usage
-  errors.
-- Batch reports and format listings described by older revisions of this page are
-  **historical**.
+- **stderr**: `Output written to ...`, the `[i/N] file` batch progress lines, all
+  `Error: ...` lines, argparse usage errors.
+- Format listings described by older revisions of this page are **historical**.
 
 ## Related
 

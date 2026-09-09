@@ -19,9 +19,9 @@
 | Version | `0.6.0-dev` · Python 3.10+ · zero runtime dependencies |
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | Build system | src layout; entry point `python -m uasset_read` (there is no `run.py`) |
-| Source size | 99 Python files under `src/uasset_read/`, 5 top-level subpackages: `kismet`, `models`, `parsers`, `serializers`, `v2` |
+| Source size | 95 Python files / ~27,600 lines under `src/uasset_read/`, 4 top-level subpackages: `kismet`, `models`, `parsers`, `serializers` |
 | Output contract | `format: "uasset_read.package"`, `format_version: "2.0"` |
-| Asset handlers | 21 handler classes in `v2/handlers.py`; 18 modules in `parsers/asset_types/` |
+| Asset handlers | 21 registered handler instances in `parsers/asset_types/handlers_impl.py`; 18 modules in `parsers/asset_types/` |
 | Containers | **loose files on the filesystem only** (`.pak` / `.utoc` / `.ucas` are target) |
 | Package layouts | `legacy` only; `zen` is target (no `FZenPackageSummary` support in `src/`) |
 
@@ -43,7 +43,7 @@
   `signature`, `bytecode_status`).
 - **Kismet subsystem** — `src/uasset_read/kismet/`: bytecode extraction, jump
   analysis, a translation pass, UFunction script reading and a decompile bridge
-  into v2.
+  into the package parse path.
 - **Structured diagnostics** — every parse returns diagnostics with `severity`,
   `code`, `message`, `stage` and `effect`; the library does not crash on
   recoverable problems and does not configure process-global logging.
@@ -68,8 +68,8 @@ The v1 pipeline was deleted, and with it: `core/`, `semantic/`, `renderers/`,
 `build_semantic_ir`. The two-phase object linker is gone as a separate layer;
 relations are now part of the package document.
 
-The public API is now `parse_package_document` plus `ParseError`, `FArchive` and
-`LogConfig` (`uasset_read.__all__` lists exactly those and `__version__`).
+The public API is now `parse_package_document` plus `ParseError` and
+`FArchive` (`uasset_read.__all__` lists exactly those and `__version__`).
 
 ## Deferred, not implemented (target)
 
