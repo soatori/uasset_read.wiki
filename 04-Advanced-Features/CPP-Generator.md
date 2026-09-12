@@ -27,7 +27,7 @@ depth. This is **current** output, from
 | Typed variables | `semantic.variables` — `UBlueprint.NewVariables` (`FBPVariableDescription`) with `VarType` decoded as `FEdGraphPinType` | `handlers_impl.py` |
 | SCS component list | `semantic.components` | `handlers_impl.py`, `_extract_components` |
 | Graph / node / pin structure | `semantic.graphs` | `serializers/blueprint_graph.py` — see [[04-Advanced-Features/Graph|Graph]] |
-| Function bodies as C++-style pseudocode | `semantic.functions[].cpp_code` | `kismet/decompile_bridge.py` — see [[04-Advanced-Features/Kismet|Kismet]] |
+| Function logic | expression summary in `semantic.functions[]`; full `expressions` at `depth=decode` | `kismet/decompile_bridge.py`, `handlers_impl.py` — see [[04-Advanced-Features/Kismet|Kismet]] |
 
 Reach it through the public API or the CLI (both current):
 
@@ -41,10 +41,9 @@ doc = parse_package_document("BP_CombatCharacter.uasset", depth="decode")
 python -m uasset_read BP_CombatCharacter.uasset --depth decode
 ```
 
-`semantic.functions[].cpp_code` is **pseudocode for reading**, not compilable
-output: it is a `str` field on `KismetDecompiledResult`, and that model's
-`local_variables` list is documented in `kismet/result.py` as currently
-unpopulated.
+No C++-style function text is emitted. At `depth=asset`, each function exposes
+`expression_count`, ordered `expression_types`, and `expressions_truncated`;
+at `depth=decode`, it also exposes the serialized expression tree.
 
 ## What is missing before generation is possible (target)
 

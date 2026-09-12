@@ -94,9 +94,9 @@ from older documentation or from third-party uasset tools:
 
 `--view`, `--object`, `--objects`, `--extract-payload`, `--hex-view`,
 `--full-parse`, `--json`, `--verbose`, `--export`, `--schema`,
-`--keep-latest`, `--max-total-bytes`.
-
-The two log flags are named `--log-keep-latest` and `--log-max-total-mb`.
+`--keep-latest`, `--max-total-bytes`, `--log-keep-latest`,
+`--log-max-total-mb`, and `--clean-logs`. File logging and cleanup were retired
+2026-09-10 (Gate L).
 View selection (`semantic` / `raw` / `debug`) and per-object selection exist
 only in the Python API, not in the CLI.
 

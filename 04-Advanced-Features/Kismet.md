@@ -19,15 +19,12 @@ Real contents of `src/uasset_read/kismet/` (verified against the tree):
 ```
 kismet/
 ├── archive.py              # FKismetArchive(FArchive) — bytecode archive reader
-├── body_builder.py         # function body construction (structured blocks, for-loops)
 ├── bytecode_extractor.py   # extract + parse bytecode from exports
 ├── decompile_bridge.py     # extract_kismet_decompiled — the v2 entry point
-├── jump_analyzer.py        # jump/call target analysis
 ├── native_fields.py        # FField/UFunction native field reader
 ├── property_pointer.py     # property pointer resolution
 ├── result.py               # KismetDecompiledResult, infer_bytecode_confidence
 ├── tokens.py               # EExprToken definitions
-├── body_builder.py / jump_analyzer.py / translator.py — retired 2026-09-10 (Gate K)           # KismetTranslator (AST → C++ text)
 ├── ufunction_reader.py     # serialized UFunction script reader (#77)
 ├── value_types.py          # value type definitions
 └── expressions/            # 15 expression modules + __init__
@@ -83,9 +80,9 @@ Earlier versions of this page listed `decompile_uasset(path, tolerant)` and
 export_map)`; **neither name exists anywhere in `src/`** and neither example
 would run.
 
-Tolerant behaviour is a documented contract of the bridge, not an accident: a
-per-function failure yields an empty result for that function and never aborts
-the parse.
+Tolerant behaviour is a documented contract of the bridge: a per-function
+failure yields a structured `failed` result and never removes sibling functions
+or aborts the package parse.
 
 ## Result model
 
@@ -95,25 +92,25 @@ the parse.
 | --- | --- |
 | `function_name` | e.g. `ExecuteUbergraph_MyBP` |
 | `signature` | e.g. `void ExecuteUbergraph_MyBP(int32 EntryPoint)` |
-| `expressions` | multi-line indented C++-style pseudocode |
-| `expressions` | raw `KismetExpression` list, for debugging |
-| `bytecode_source`, `bytecode_status` | provenance / outcome of the bytecode read |
-| `bytecode_status` | outcome of the AST → text step |
+| `bytecode_status` | `parsed`, `no_script`, or `failed` |
+| `expressions` | serialized `KismetExpression` list |
+| `bytecode_source` | provenance of the bytecode read |
 | `parameters`, `return_type`, `native_signature` | native-signature data when available |
 | `local_variables` | declared `[{name, type}]` but **currently unpopulated** (source comment) |
-| `error_code` | `str | None` |
+| `error_code`, `error_message`, `error_context` | structured failure details when applicable |
+| `script_metrics`, `warnings`, `fallback_reasons` | supporting evidence when available |
 
-`infer_bytecode_confidence(bytecode_status="unknown",
-logic_source="current_asset")` classifies a function body's confidence;
-`logic_source` may be `"graph_topology"`.
+`infer_bytecode_confidence(bytecode_status)` maps those outcomes to
+`verified`, `no_script`, or `failed`.
 
 ## How it reaches the v2 document
 
 1. `parsers/legacy_reader.py` calls `extract_kismet_decompiled(...)` and keys each
    result to its owning graph export via `_resolve_graph_owner(...)`.
-2. `BlueprintFamilyHandler` emits, at decode depth,
-   `semantic.functions[] = [{function_name, signature, expressions,
-   bytecode_status, bytecode_status}]`.
+2. `BlueprintFamilyHandler` emits `function_name`, `signature`,
+   `bytecode_status`, `expression_count`, ordered `expression_types`, and
+   `expressions_truncated` at asset depth; decode depth additionally emits
+   `expressions`.
 3. A coverage entry `blueprint.kismet` (or `anim_blueprint.kismet`) is appended
    with `status="present"` and `detail` built as `f"{len(kismet)} functions"`
    (`handlers_impl.py:1006`) — e.g. `export:1` of
@@ -142,11 +139,11 @@ were removed from this diagram.
 
 ## Key Design
 
-- **Two-phase translation** — bytecode → `KismetExpression` AST → C++-style text
-  (`bytecode_extractor.py`, then `translator.py`).
-- **`KismetTranslator`** (`translator.py`) — AST → text.
-- **Jump analysis first** (`jump_analyzer.py`) so structured blocks can be
-  re-emitted by `body_builder.py`.
+- Bytecode is parsed directly into `KismetExpression` objects.
+- The public K0 representation is an expression summary at asset depth and the
+  serialized expression tree at decode depth.
+- C++ text translation, jump analysis for text generation, and body building
+  were retired together in Gate K.
 
 Removed claim: **“BPGC fallback — UE5 baked bytecode”**. There is no baked-
 bytecode fallback in `src/`. The string `BPGC` occurs only in comments in

@@ -112,7 +112,7 @@ escape — it converts them unconditionally (not tolerant-gated) into a
 `UnsupportedSerializationVersion` and `InvalidScriptPropertyRange` exceptions
 wrap that same record in `.failure`, so partial results survive a failed
 decompile. Downstream, `kismet/result.KismetDecompiledResult` exposes
-`bytecode_status`, `bytecode_status`, `error_code`, `error_message`,
+`bytecode_status`, `error_code`, `error_message`,
 `error_context`, `warnings` and `fallback_reasons`, and a pass-level failure is
 surfaced as the `KISMET_DECOMPILE_FAILED` diagnostic
 (`stage="semantic.kismet"`).

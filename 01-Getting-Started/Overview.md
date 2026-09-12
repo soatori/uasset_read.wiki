@@ -41,9 +41,10 @@
   `FEdGraphPinType` (visible as `semantic.variables[].type`), plus **Kismet
   bytecode decompilation** (`semantic.functions[]` with `function_name`,
   `signature`, `bytecode_status`).
-- **Kismet subsystem** — `src/uasset_read/kismet/`: bytecode extraction, jump
-  analysis, a translation pass, UFunction script reading and a decompile bridge
-  into the package parse path.
+- **Kismet subsystem** — `src/uasset_read/kismet/`: UFunction script reading,
+  bytecode extraction into expression trees, structured per-function results,
+  and a decompile bridge into the package parse path. C++ pseudocode generation
+  was retired 2026-09-10 (Gate K).
 - **Structured diagnostics** — every parse returns diagnostics with `severity`,
   `code`, `message`, `stage` and `effect`; the library does not crash on
   recoverable problems and does not configure process-global logging.

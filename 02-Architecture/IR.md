@@ -62,7 +62,13 @@ class FunctionScriptFailure:               # ufunction_reader.py:53
     class_name, package_offset, export_offset, bytecode_buffer_size
 ```
 
-Per-function decompilation output is `KismetDecompiledResult` (`kismet/result.py:51`) — `function_name, signature, local_variables, expressions, expressions, bytecode_source, bytecode_status, bytecode_status only, parameters, return_type` — with provenance classified by `infer_bytecode_confidence(bytecode_status, logic_source)` (`kismet/result.py:32`) and validated by `_validate_bytecode_status()`. Partial results are still preserved when a script cannot be decoded; the vocabulary above is what to cite, not `parse_status`/`failure_reason`.
+Per-function decompilation output is `KismetDecompiledResult`
+(`kismet/result.py`) — `function_name`, `signature`, `bytecode_status`,
+`expressions`, native-signature fields, and optional structured diagnostics.
+`_validate_bytecode_status()` restricts outcomes to `parsed`, `no_script`, or
+`failed`; `infer_bytecode_confidence(bytecode_status)` derives the public
+confidence value. Partial results are preserved when a script cannot be
+decoded; do not cite the deleted `parse_status` / `failure_reason` fields.
 
 `local_variables` is documented in the dataclass as *currently unpopulated* — do not present it as filled.
 

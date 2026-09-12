@@ -35,8 +35,7 @@ instead (see Batch below).
 
 ## Live Flags
 
-This is the complete flag set (17 flags plus the positional `file`). Anything
-not listed here does not exist.
+This is the complete flag set. Anything not listed here does not exist.
 
 ### Positional
 
@@ -104,11 +103,6 @@ found both exit `2`.
 |------|-------------|
 | `--list-package-files` | List discovered package files |
 
-`--clean-logs` runs before the positional `file` is validated, so it needs no
-file argument. It prints `Would delete N log file(s)` plus one path per planned
-file and exits 0. Deletion requires an explicit `dry_run=False` from Python
-code (`cleanup_project_logs(...)`); **no CLI flag deletes log files.**
-
 `--list-package-files` still requires a `file` argument. Verified output shape:
 
 ```text
@@ -131,8 +125,7 @@ entries are **not** exercised by the test corpus.
 
 ## Retired Flags
 
-These four flags are recognised only to be rejected. They error out because they
-were removed together with the v1 pipeline:
+These flags are recognised only to produce an explicit retirement error:
 
 | Retired flag | Replacement |
 |--------------|-------------|
@@ -142,6 +135,10 @@ were removed together with the v1 pipeline:
 | `--diff` | none in the CLI; the underlying diff workflow is **deferred**, not replaced |
 | `--include-parent-assets` | none — parent-asset resolution retired 2026-09-10 (Gate G; D1 §7) |
 | `--asset-root` | none — parent-asset resolution retired 2026-09-10 (Gate G; D1 §7) |
+| `--clean-logs` | none — log cleanup retired 2026-09-10 (Gate L) |
+| `--log-dir` | none — file logging and cleanup are not provided |
+| `--log-keep-latest` | none — log cleanup retired 2026-09-10 (Gate L) |
+| `--log-max-total-mb` | none — log cleanup retired 2026-09-10 (Gate L) |
 
 Only the *flags* are gone. `docs/designs/2026-08-31-v1-retirement-plan.md` §5 in
 the main repository records the `--diff` capability as deferred pending a
@@ -176,6 +173,8 @@ option in `create_parser()`. Any of them is an unknown-argument error
 - `--json` — there is no format switch; output is always the package document.
 - `--full-parse`, `--verbose`, `--function-graphs`, `--export`, `--schema` —
   v1-era options, gone.
+- `--log-level`, `--log-cleanup`, `--no-log-cleanup`, `--log-max-bytes`,
+  `--log-backup-count`, `--log-format` — removed in Phase A; no replacement.
 - `--include-parent-assets`, `--asset-root` — retired 2026-09-10; parent-asset
   resolution is abandoned (see Retired Flags).
 - `--tolerant` — removed in the 2026-09 cleanup; tolerant mode is simply *not
@@ -184,8 +183,8 @@ option in `create_parser()`. Any of them is an unknown-argument error
   is gone too: `enable_hex_view()`, `set_hex_view_context()` and
   `get_hex_view_entries()` were deleted from `src/uasset_read/archive.py`
   (2026-09), along with the `key=` parameters on the read methods.
-- `--keep-latest`, `--max-total-bytes` — never existed; the real names are
-  `--log-keep-latest` and `--log-max-total-mb`.
+- `--keep-latest`, `--max-total-bytes` — never existed. Their similarly named
+  legacy log-cleanup flags were retired in Gate L.
 
 ## Exit Codes
 
@@ -195,11 +194,11 @@ against `v0.6.0-dev`.
 
 | Code | Meaning | Verified trigger / stderr line |
 |------|---------|--------------------------------|
-| `0` | Success | Normal document output; `--batch` completion; also `--clean-logs` and `--list-package-files`, which print and exit 0 |
+| `0` | Success | Normal document output; `--batch` completion; `--list-package-files`, which prints and exits 0 |
 | `1` | Parse error that escaped the parse/projection path | `Error: Invalid package tag: 0x0` on a file whose package tag is unreadable |
 | `2` | File not found / not a file | `Error: File not found: <arg>`; `Error: Not a file: <arg>` when the argument is a directory |
-| `2` | Retired v1 flag | `uasset_read: error: --markdown was removed together with the v1 pipeline; ...` |
-| `3` | Argument error | `Error: file argument is required` when no positional is given (and no `--clean-logs`); unknown flag such as `--bogus`; failure writing `--output` (`Error writing to file: ...`) |
+| `2` | Retired flag | `uasset_read: error: --markdown was removed together with the v1 pipeline; ...` |
+| `3` | Argument error | `Error: file argument is required` when no positional is given; unknown flag such as `--bogus`; failure writing `--output` (`Error writing to file: ...`) |
 
 **Important caveat (current behaviour).** Default tolerant mode converts most
 structural failures into the document itself: parsing a 7-byte garbage file with
@@ -240,8 +239,6 @@ python -m uasset_read --strict tests/samples/Lyra_PM_Concrete.uasset
 # Sidecar / bundle discovery, then exit
 python -m uasset_read --list-package-files tests/samples/Lyra_PM_Concrete.uasset
 
-# Log cleanup dry-run (needs no file argument, never deletes)
-python -m uasset_read --clean-logs
 ```
 
 ## Output
@@ -289,8 +286,7 @@ plus diagnostics carrying `code: "TRUNCATED"` and, if nothing at all fit,
 
 ## Stream Conventions
 
-- **stdout**: document JSON only (and the `--list-package-files` / `--clean-logs`
-  reports).
+- **stdout**: document JSON only (plus the `--list-package-files` report).
 - **stderr**: `Output written to ...`, the `[i/N] file` batch progress lines, all
   `Error: ...` lines, argparse usage errors.
 - Format listings described by older revisions of this page are **historical**.
