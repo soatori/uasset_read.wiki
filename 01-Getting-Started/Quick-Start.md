@@ -62,8 +62,6 @@ python -m uasset_read tests/samples/BP_CombatCharacter.uasset --list-package-fil
 
 # Batch-parse every .uasset under a directory (uasset_read.batch report; --batch-format jsonl|json)
 python -m uasset_read --batch tests/samples
-
-# Preview (never perform) log cleanup
 ```
 
 A default run emits one `uasset_read.package` document. For the sample above:
@@ -201,11 +199,12 @@ file when the optional `compression` extra is absent.
 
 Everything below is **target**, not current — see [[01-Getting-Started/Constraints|Constraints]]:
 
-- No `.pak` reader, no IoStore (`.utoc`/`.ucas`) reader, no Zen package reader.
-  Only loose `legacy`-layout packages on the filesystem are read today.
-- No payload extraction: `payloads` is always empty, and the `extract_payload`
-  agent tool always returns `code="PAYLOAD_EXTRACTION_DEFERRED"` with
-  `available_ids=[]` without reading bytes.
+- No `.pak` package reader and no Zen package body reader. IoStore `.utoc`
+  directory indexes can be inspected via `iostore.read_toc`; `.ucas` chunk
+  extract is target. Only loose `legacy`-layout packages are fully read today.
+- Payload extraction is cooked-sidecar only: `extract_payload` reads
+  `.uexp`/`.ubulk` when an export index resolves; otherwise it returns
+  `code="PAYLOAD_EXTRACTION_DEFERRED"` with `available_ids=[]`.
 - No C++ skeleton generation (`cpp_gen/` does not exist) and no parent-asset
   resolution.
 - Unversioned property support is partial and mapping-driven only.

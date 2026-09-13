@@ -126,10 +126,11 @@ surface.
 `inspect_package`, `list_objects`, `get_object`, `list_dependencies`,
 `get_diagnostics`, `extract_payload`.
 
-`extract_payload` is **deferred**: it always returns
-`code="PAYLOAD_EXTRACTION_DEFERRED"` with `available_ids=[]` and reads no
-bytes. It is not a working extraction API, and payload bytes are referenced
-rather than embedded by design.
+`extract_payload` extracts cooked sidecar bytes (`.uexp`/`.ubulk`) when an
+export index can be resolved from `payload_id` or the keyword argument. When
+the index is unknown — or discovery fails — it returns
+`code="PAYLOAD_EXTRACTION_DEFERRED"` with `available_ids=[]`. Zen/`.ucas`
+remains deferred.
 
 ## Handlers (internal)
 
@@ -159,14 +160,10 @@ Not implemented: **C++ skeleton generation** (no `cpp_gen/` in `src/`).
 Parent-asset resolution was retired 2026-09-10 (Gate G product decision); these
 are target gaps, not API gaps to work around.
 
-## The one surviving IR layer
-
-Graph IR is gone, but animation IR is current. `src/uasset_read/models/ir_anim.py`
-defines `AnimBlueprintIR`, `AnimSequenceIR`, `AnimMontageIR`, `AnimNotifyIR`,
-`BakedStateMachineIR`, `BakedStateIR`, `BakedTransitionIR`,
-`BakedExitTransitionIR`, and is imported by the four live
-`src/uasset_read/parsers/asset_types/anim_*.py` modules. There is **no**
-`models/ir.py`.
+Graph IR and the former animation IR modules are gone. AnimBlueprint state
+machines are extracted inline by `BlueprintFamilyHandler`
+(`parsers/asset_types/handlers_impl.py`). There is **no** `models/ir.py` and
+**no** `models/ir_anim.py`.
 
 ## Internal modules you may see referenced
 

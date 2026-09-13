@@ -11,7 +11,7 @@
 | Any `.pak` reader | **not implemented** | There is no `src/uasset_read/pak/` package, and no `PakFileReader`, `FPak`, `FPakInfo` or `parse_pak` symbol anywhere in `src/` |
 | Container decompression | **not implemented** | `zstandard` / `brotli` are imported only by `src/uasset_read/mappings.py` for `.usmap` mapping data; there is no `lz4` import anywhere in `src/` |
 | `.pak` test sample | **missing** | `tests/samples/manifest.json` fixture gap `pak_container` → `status: "missing"` ("No .pak container samples available.") |
-| `source.kind = "pak"` | **reserved literal** | The output schema allows `loose \| pak \| iostore \| memory`, but `_build_source_info()` in `src/uasset_read/v2/package/legacy.py` always emits `"loose"` |
+| `source.kind = "pak"` | **reserved literal** | The output schema allows `loose \| pak \| iostore \| memory`, but `_build_source_info()` in `src/uasset_read/parsers/legacy_reader.py` always emits `"loose"` |
 | Container in the document | **filesystem only** | `python -m uasset_read <file> --list-package-files` reports `"container": "filesystem"`; `open_package_bundle()` in `src/uasset_read/package.py` only resolves a loose `.uasset`/`.umap` path plus same-named sidecar files, via `FileSystemPackageProvider` (the only provider, and its `container` attribute is the literal `"filesystem"`) |
 
 The only "container" concept implemented today is the loose package bundle: a
@@ -116,7 +116,7 @@ in the main repository:
 - Containers enter the architecture as `Source` implementations, never as new document
   types. The design lists a planned `PakEntrySource`; **it is not present in `src/`
   today** — only `FileSource`, `MemorySource` and the bounded `SliceReader` exist, in
-  `src/uasset_read/v2/source.py`.
+  `src/uasset_read/package.py`.
 - Pak decryption and decompression belong to the Source layer and must not leak into
   the package reader, which only ever calls `read_at(offset, size)`.
 - Phase 5 (Zen & Container Streaming) is the delivery phase for container streaming.
@@ -125,9 +125,9 @@ in the main repository:
   recommended "1 .pak with 10+ packages inside", and verification steps requiring that
   the index parse, that individual `.uasset` files extract, and that the extracted
   files then parse into a `PackageDocument`.
-- Payload routing to container-backed regions is separately deferred: the agent tool
-  `extract_payload` always answers `code="PAYLOAD_EXTRACTION_DEFERRED"` with
-  `available_ids=[]` and reads no bytes.
+- Payload routing to container-backed regions remains deferred: cooked sidecar
+  extraction works; container-backed (`.pak`) regions still return
+  `code="PAYLOAD_EXTRACTION_DEFERRED"` when they cannot be resolved.
 
 Until that work lands, treat every `.pak` statement on this page as format reference
 material or a target, not as something you can call.

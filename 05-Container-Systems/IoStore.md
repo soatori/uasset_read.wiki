@@ -1,22 +1,22 @@
 # IoStore Container
 
-> **Status: target / unimplemented.** uasset_read cannot read IoStore containers
-> (`.utoc` + `.ucas`) today. There is no `IoStoreReader`, no container reading code,
-> and no IoStore sample in the repository. This page is a reality check, Unreal Engine
-> format background, and the target design.
+> **Status: mostly target.** uasset_read can parse IoStore `.utoc` directory
+> indexes via `iostore.read_toc`. It cannot extract `.ucas` chunks or parse Zen
+> package bodies today. There is no `IoStoreReader` / `ZenPackageReader` class.
+> This page is a reality check, Unreal Engine format background, and the target design.
 
 ## Reality check (current)
 
 | Claim | Status | Evidence |
 |-------|--------|----------|
-| Any IoStore reader | **not implemented** | Zero matches in `src/` for IoStore container reading; `src/uasset_read/v2/source.py` ships only `Source` (Protocol), `FileSource`, `MemorySource` and `SliceReader` |
+| IoStore package body extract | **target** | `src/uasset_read/iostore.py` can parse `.utoc` directory indexes (`read_toc`); `.ucas` chunk extract and Zen package bodies are not implemented |
 | IoStore sample | **missing** | `tests/samples/manifest.json` fixture gap `iostore_container` → `status: "missing"` ("No IoStore (.utoc/.ucas) container samples.") |
 | Zen package sample | **missing** | Gap `zen_package` → `status: "missing"`: "All 54 samples use legacy FPackageFileSummary layout." It is `needed_for`: "Phase 5 (Zen & Container Streaming) — ZenPackageReader implementation" |
-| `ZenPackageReader` | **target** | No such class in `src/`; the only reader is `LegacyPackageReader` (`src/uasset_read/v2/package/legacy.py`) |
-| `source.kind = "iostore"` | **reserved literal** | Schema allows `loose \| pak \| iostore \| memory`; `_build_source_info()` in `src/uasset_read/v2/package/legacy.py` hard-codes `"loose"` |
+| `ZenPackageReader` | **target** | No such class in `src/`; the only package reader is `LegacyPackageReader` (`parsers/legacy_reader.py`). `iostore.read_toc` exists for TOC-only inspection |
+| `source.kind = "iostore"` | **reserved literal** | Schema allows `loose \| pak \| iostore \| memory`; `_build_source_info()` in `src/uasset_read/parsers/legacy_reader.py` hard-codes `"loose"` |
 | `package.layout = "zen"` | **reserved literal** | Schema allows `legacy \| zen`; the only reader passes `package_layout="legacy"`, so `zen` is never produced |
-| `payloads[].source_region = "ucas"` | **unreachable** | Schema allows `main \| uexp \| ubulk \| uptnl \| ucas`; `src/uasset_read/v2/projection.py` emits `"payloads": []` — the region list is inert while extraction is deferred |
-| Payload extraction | **deferred** | The agent tool `extract_payload` always returns `code="PAYLOAD_EXTRACTION_DEFERRED"`, `available_ids=[]`, and reads no bytes (`src/uasset_read/v2/payloads.py`, `src/uasset_read/v2/agent_tools.py`) |
+| `payloads[].source_region = "ucas"` | **unreachable** | Schema allows `main \| uexp \| ubulk \| uptnl \| ucas`; Zen/`.ucas` extraction is deferred so that region never appears |
+| Payload extraction | **partial** | Cooked sidecars extract via `models/payloads.py` + `agent_tools.extract_payload`; Zen/`.ucas` remains deferred and returns `PAYLOAD_EXTRACTION_DEFERRED` |
 
 A `.utoc` or `.ucas` path is **not** a valid input to the tool. The CLI positional
 argument is documented as a path to a `.uasset`/`.umap` file, and

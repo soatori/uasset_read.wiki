@@ -1,7 +1,7 @@
 # Graph Analysis
 
 > **Status: current at `depth="decode"`, but there is no `graph/` module.**
-> Graph reading lives in `src/uasset_read/v2/blueprint_graph.py`, built on the
+> Graph reading lives in `src/uasset_read/serializers/blueprint_graph.py`, built on the
 > binary readers in `src/uasset_read/serializers/`. The module path `graph/` and
 > every function it documented are **historical** (removed with the v1
 > pipeline).
@@ -15,7 +15,7 @@ were v1 presentation models.
 ## Current API (internal)
 
 ```python
-# src/uasset_read/v2/blueprint_graph.py
+# src/uasset_read/serializers/blueprint_graph.py
 def read_blueprint_graphs(
     archive: FArchive,
     summary: PackageFileSummary,
@@ -87,17 +87,13 @@ Hitting a cap flips `truncated.nodes` / `truncated.pins`, and
 | --- | --- | --- |
 | **Macro / execution-graph expansion** | target | The node is only *recognised*, never expanded: `K2Node_MacroInstance` is listed in `constants.py:167`, normalised to `"macro_instance"` by the map at `constants.py:227`, and read by a raw-property-copy handler at `serializers/graph_node.py:389`. There is **no** `build_execution_flows` and **no** `stopped_at` anywhere in `src/`. |
 | Data-flow (`build_data_flows`) and connection-map construction | historical — removed with v1 `graph/` | zero occurrences |
-| Cycle detection (DFS three-colour marking) | historical | no equivalent in `v2/blueprint_graph.py` |
+| Cycle detection (DFS three-colour marking) | historical | no equivalent in `serializers/blueprint_graph.py` |
 | Knot penetration (`_resolve_knot_chain`, max depth 20) | historical | zero occurrences |
-| `PKG_Cooked` early-out for graph data | historical | `PKG_Cooked` exists in `constants.py` but is **not** referenced by `v2/blueprint_graph.py` |
-| Graph IR presentation layer | superseded | no `GraphIR`/`NodeIR`/`PinIR`, no `models/ir.py` |
+| `PKG_Cooked` early-out for graph data | historical | `PKG_Cooked` exists in `constants.py` but is **not** referenced by `serializers/blueprint_graph.py` |
+| Graph IR presentation layer | superseded | no `GraphIR`/`NodeIR`/`PinIR`, no `models/ir.py` / `models/ir_anim.py` |
 
-Do **not** generalise the last row: an IR layer does survive for animation.
-`src/uasset_read/models/ir_anim.py` is current and defines `AnimBlueprintIR`,
-`AnimSequenceIR`, `AnimMontageIR`, `AnimNotifyIR`, `BakedStateMachineIR`,
-`BakedStateIR`, `BakedTransitionIR`, `BakedExitTransitionIR`, imported by the
-four `parsers/asset_types/anim_*.py` modules. Animation IR is current; graph IR
-is not.
+AnimBlueprint state machines are extracted inline by
+`handlers_impl.BlueprintFamilyHandler`; there is no separate animation IR module.
 
 ## Current serialization models
 

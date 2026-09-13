@@ -27,7 +27,7 @@ Every page in this Wiki labels its claims as **current**, **target**,
 | Public surface | `uasset_read.__all__` == `['__version__', 'parse_package_document', 'ParseError', 'FArchive']` |
 | Output | one JSON envelope: `format: "uasset_read.package"`, `format_version: "2.0"` |
 | Package layouts | `legacy` only (`zen` is target) |
-| Sources | 95 Python files / ~27,600 lines under `src/uasset_read/`; top-level subpackages `kismet`, `models`, `parsers`, `serializers` |
+| Sources | 69 Python files / 15,628 lines under `src/uasset_read/`; top-level subpackages `kismet`, `models`, `parsers`, `serializers` |
 | Tests | `python -m pytest -q` over `tests/` — see [[07-Dev-Guide/Testing|Testing]] for current counts |
 
 ## Try it
@@ -49,7 +49,7 @@ print(len(doc.objects))     # every export is preserved, not only bIsAsset ones
 `PackageDocument` is a data model with **no `to_dict()` method** — JSON comes
 from `projection.project_document()` (`src/uasset_read/projection.py`), which is
 also where `view` (`semantic` / `raw` / `debug`) and per-object selection become
-available. The CLI has 22 flags and **no** view switch; [[06-Output/CLI|CLI]] lists them verbatim and
+available. The CLI has 12 argparse options and **no** view switch; [[06-Output/CLI|CLI]] lists them verbatim and
 [[01-Getting-Started/Quick-Start|Quick-Start]] walks through both interfaces.
 
 ## Current capabilities
@@ -71,8 +71,8 @@ available. The CLI has 22 flags and **no** view switch; [[06-Output/CLI|CLI]] li
 - **Structured diagnostics** — `severity` / `code` / `message` / `stage` /
   `effect` in the document rather than process-global logging or crashes.
 - **Agent tools** — `inspect_package`, `list_objects`, `get_object`,
-  `list_dependencies`, `get_diagnostics`, `extract_payload` (the last one is a
-  stub, see below).
+  `list_dependencies`, `get_diagnostics`, `extract_payload` (cooked sidecars;
+  see below).
 
 ## Superseded — deleted with the v1 pipeline
 
@@ -87,7 +87,7 @@ ignored). `--batch` is **live again** in the v2 CLI (`uasset_read.batch`
 report). [[06-Output/Renderers|Renderers]] and [[04-Advanced-Features/Linker|Linker]] are kept as **historical** records of
 what was removed.
 
-Animation IR (`models/ir_anim.py`) is the one IR that is still **current**.
+There is **no animation IR module** any more; AnimBlueprint state machines are extracted inline by `parsers/asset_types/handlers_impl.py`.
 
 ## Not implemented (target)
 
@@ -95,10 +95,10 @@ Animation IR (`models/ir_anim.py`) is the one IR that is still **current**.
 |---|---|
 | Zen package reader | target — no `FZenPackageSummary` support in `src/` |
 | `.pak` container reading | target — no reader in `src/` |
-| IoStore `.utoc` / `.ucas` | target — no reader in `src/` |
+| IoStore | partial — `iostore.read_toc` parses `.utoc`; `.ucas` chunk extract and Zen package bodies are target |
 | Raw JSON / INI / LocRes / audio file parsers | target — not part of the package path |
 | Unversioned properties | partial — mapping-driven only; there is **no `SchemaProvider`** anywhere in `src/` |
-| External container payload extraction | deferred — `payloads` is always empty and `extract_payload` always returns `code="PAYLOAD_EXTRACTION_DEFERRED"` with `available_ids=[]`, reading no bytes |
+| External container payload extraction | **partial** — cooked `.uexp`/`.ubulk` sidecars work via BulkData mapping; Zen/`.ucas` and missing export index still return `PAYLOAD_EXTRACTION_DEFERRED` |
 | C++ skeleton generation | target — no `cpp_gen/` |
 | Parent-asset resolution | target — `super_ref` is reported, never resolved into another document |
 | Macro / execution-graph expansion | target — nodes are recognised, not expanded |
@@ -135,7 +135,7 @@ Full list, plus the fixture gaps that cap what is proven: [[01-Getting-Started/C
 - [[05-Container-Systems/PAK|PAK]] · [[05-Container-Systems/IoStore|IoStore]] · [[05-Container-Systems/Raw-Files|Raw-Files]]
 
 **Output**
-- [[06-Output/CLI|CLI]] — the live `--help` surface, 22 flags (current)
+- [[06-Output/CLI|CLI]] — the live `--help` surface, 12 argparse options (current)
 - [[06-Output/Output-Format|Output-Format]] — `PackageDocument` v2 envelope (current)
 - [[06-Output/Formatters|Formatters]] — the projection layer in `projection.py` (current)
 - [[06-Output/Renderers|Renderers]] — v1 renderer system (**historical**, deleted)

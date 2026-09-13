@@ -30,7 +30,7 @@
       project_document(...) → dict                     projection.py:121
 ```
 
-Every name above was read from `src/` — the call sites are in `package.py` and `parsers/legacy_reader.py`. (The `v2/` subpackage this page used to reference no longer exists; its modules were flattened into `package.py`, `projection.py`, `agent_tools.py`, `parsers/`, `models/` and `archive.py`.)
+Every name above was read from `src/` — the call sites are in `package.py` and `parsers/legacy_reader.py`. (A former `v2/` subpackage was flattened into `package.py`, `projection.py`, `agent_tools.py`, `parsers/`, `models/` and `archive.py`.)
 
 ### Entry point
 
@@ -100,7 +100,7 @@ Blueprint decode depth is real and current: graph/node/pin decode, declaration, 
 | Blueprint graph | `serializers/blueprint_graph.py` + `graph*.py` | graph/node/pin decode support |
 | Kismet | `kismet/` | bytecode extraction, decompilation, `decompile_bridge.py` |
 | Projection | `projection.py` | view/depth/sections, byte budget, `uasset_read.package` envelope |
-| Payload refs | `models/payloads.py` | payload descriptors (extraction deferred) |
+| Payload refs | `models/payloads.py` | cooked sidecar discovery + BulkData mapping (Zen/`.ucas` deferred) |
 | Agent tools | `agent_tools.py` | 6 transport-agnostic tool functions |
 | CLI | `cli.py` | argument surface, retired-flag rejection |
 
@@ -119,6 +119,6 @@ The following appeared on this page as current and **no longer exists anywhere i
 
 Output routing was likewise two-track (`JSON` via the semantic pipeline, `Markdown` via a renderer). **Current** output is a single `uasset_read.package` document; `--legacy-json`, `--markdown`, `--list-formats` and `--diff` now exit with an error stating they were removed together with the v1 pipeline (batch mode via `--batch` is a live v2 feature, not part of that retired set).
 
-One IR-style layer did survive: `models/ir_anim.py` defines `AnimBlueprintIR`, `AnimSequenceIR`, `AnimMontageIR`, `AnimNotifyIR`, `BakedStateMachineIR`, `BakedStateIR`, `BakedTransitionIR`, `BakedExitTransitionIR`, imported by `parsers/asset_types/anim_blueprint.py`, `anim_common.py`, `anim_montage.py` and `anim_sequence.py`. Animation IR is **current**; graph IR is **gone**. See [[02-Architecture/IR|IR]].
+Animation is **not** an IR module any more: AnimBlueprint state machines are extracted inline by `handlers_impl.BlueprintFamilyHandler`; graph IR is **gone**. See [[02-Architecture/IR|IR]].
 
 **Related**: [[02-Architecture/FArchive|FArchive]] · [[02-Architecture/IR|IR]] · [[03-Core-Modules/Parsers|Parsers]] · [[06-Output/CLI|CLI]] · [[06-Output/Output-Format|Output-Format]]

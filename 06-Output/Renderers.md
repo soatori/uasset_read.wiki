@@ -92,13 +92,10 @@ on this page fail at import time; each of these was re-checked against
 | `parse_single(path, format=...)` | `parse_package_document(file_path, *, tolerant, mappings_path, game, depth, object_ids)` |
 | `--markdown`, `--list-formats` | retired flags that error out |
 
-`src/uasset_read/models/ir_anim.py` is **current** and defines animation IR
-(`AnimBlueprintIR`, `AnimSequenceIR`, `AnimMontageIR`, `AnimNotifyIR`,
-`BakedStateMachineIR`, `BakedStateIR`, `BakedTransitionIR`,
-`BakedExitTransitionIR`) used by the `parsers/asset_types/anim_*.py` modules.
-That is an internal parse model for the v2 handlers, **not** the deleted
-graph/`PackageIR` presentation layer — "IR is gone" is not a correct claim, and
-neither is "the renderer system is gone but IR renders it".
+Animation IR modules (`models/ir_anim.py`, `parsers/asset_types/anim_*.py`)
+are also **gone**. AnimBlueprint state machines are extracted inline by
+`handlers_impl.BlueprintFamilyHandler`. There is no renderer system and no IR
+presentation layer.
 
 ## Why It Was Removed
 

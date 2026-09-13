@@ -2,9 +2,9 @@
 
 **Status: current** (v2, `uasset_read 0.6.0-dev`).
 
-`src/uasset_read/models/` (in the main repository) holds nine modules:
-`asset_metadata.py`, `core.py`, `diagnostics.py`, `document.py`, `fallback.py`,
-`ir_anim.py`, `object_model.py`, `payloads.py`, `properties.py` and a
+`src/uasset_read/models/` (in the main repository) holds eight modules:
+`core.py`, `diagnostics.py`, `document.py`, `fallback.py`,
+`object_model.py`, `payloads.py`, `properties.py` and a
 docstring-only `__init__.py`. `__init__.py` re-exports
 nothing — import the submodule you need.
 
@@ -80,37 +80,15 @@ These are the reader-layer diagnostics collected by `archive.py` (only
 `models/diagnostics.Diagnostic` (same module, listed above), which is what the
 JSON `diagnostics` arrays contain.
 
-## Animation IR — `models/ir_anim.py` (current)
+## Animation IR — removed
 
-Animation IR is **live**: these dataclasses are imported by the current asset
-type parsers `parsers/asset_types/anim_blueprint.py`, `anim_sequence.py`,
-`anim_montage.py` and `anim_common.py`.
-
-| Model | Maps |
-|-------|------|
-| `AnimBlueprintIR` | `UAnimBlueprintGeneratedClass` animation data (`target_skeleton`, `baked_state_machines`, `anim_notifies`, `sync_group_names`, graph asset/player-info/blend-option dicts, `anim_node_data`) |
-| `AnimSequenceIR` | `UAnimSequence` metadata plus compressed-track sizes |
-| `AnimMontageIR` | `UAnimMontage` blend/section/track/notify data |
-| `AnimNotifyIR` | `FAnimNotifyEvent` (AnimTypes.h) |
-| `BakedStateMachineIR` | `FBakedAnimationStateMachine` |
-| `BakedStateIR` | `FBakedAnimationState` |
-| `BakedTransitionIR` | `FAnimationTransitionBetweenStates` |
-| `BakedExitTransitionIR` | `FBakedStateExitTransition` |
-
-Do **not** read this as "IR is gone": only the graph/package IR layer was
-removed. Animation IR is current.
-
-## Asset Metadata Helpers — `models/asset_metadata.py`
-
-Not dataclasses: `sanitize_asset_metadata()` recursively strips `bytes` values
-and the conventional raw-payload keys `raw_bytes` / `raw_data`, and
-`has_meaningful_metadata()` reports whether a projected value carries real
-metadata. Used by `parsers/asset_types/property_metadata.py` so opaque byte
-blobs never reach the document.
+There is **no** `models/ir_anim.py`. AnimBlueprint coverage is produced by
+`BlueprintFamilyHandler` (kind `anim_blueprint`); BlendSpace / AnimComposite /
+AnimLayerInterface have summary handlers in the same module.
 
 ## Document Model
 
-**Current** v2 model — the former `v2/` subpackage modules live in `models/`
+**Current** v2 model — the former package-document modules (once under a `v2/` subpackage) live at the package root and under `models/`
 (and `archive.py` / `package.py`) after the package-first flattening:
 
 | Module | Classes |
@@ -125,9 +103,10 @@ blobs never reach the document.
 
 `SourceInfo.kind` is typed `str` with the literal set `loose | pak | iostore |
 memory`; only `loose` is produced today, so `pak`/`iostore`/`memory` are
-**reserved, target-only** values. The `payloads` array in projected output is
-always `[]` — payload extraction is deferred (`models/payloads.py`,
-`agent_tools.extract_payload`, issue #627).
+**reserved, target-only** values. The top-level `payloads` array is often `[]`
+at default depths; cooked sidecar extraction works through
+`agent_tools.extract_payload` / `models/payloads.extract_payload_bytes` when an
+export index resolves. Zen/`.ucas` remains deferred.
 
 ## Removed / Superseded Models
 

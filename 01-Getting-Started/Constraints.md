@@ -1,4 +1,4 @@
-# Constraints
+﻿# Constraints
 
 > **Status: current (`0.6.0-dev`) limitations, separated from target
 > constraints.** The design that set the target architecture is
@@ -14,7 +14,7 @@ These describe what `0.6.0-dev` actually does today.
 | **Editor-saved / uncooked assets are the strong path** | Cooked packages strip graph data, so blueprint graphs and Kismet bodies degrade. Payload data is inline in every tracked sample. |
 | **`legacy` package layout only** | No Zen package support: `FZenPackageSummary` has no matches anywhere in `src/`. The `layout` field can only ever be `"legacy"` today. |
 | **Loose files only** | No `.pak` reader, no IoStore `.utoc` / `.ucas` reader, no container filesystem. `SourceInfo.kind` declares `loose / pak / iostore / memory`, but the document path produces only `loose` (`parse_package_document` builds a `FileSource`); `memory` exists as a lower-level `MemorySource` used by tests, and `pak` / `iostore` are never produced. |
-| **No payload extraction** | The `payloads` section is always empty. The `extract_payload` agent tool always returns `code="PAYLOAD_EXTRACTION_DEFERRED"` with `available_ids=[]` and reads no bytes. |
+| **No payload extraction** | Cooked sidecar extraction is implemented for `.uexp`/`.ubulk` when BulkData headers resolve. Zen/`.ucas` and payloads without a derivable export index still return `code="PAYLOAD_EXTRACTION_DEFERRED"`. |
 | **Unversioned properties are not implemented as designed** | `_handle_unversioned_properties()` (`parsers/property_parser.py`) only decodes them when a mapping file supplies the schema; otherwise it returns `None` and parsing falls back, marking the export `opaque_unversioned`. There is no `SchemaProvider` at all in `src/` — not even an interface. |
 | **Read-only** | No `.uasset` writer exists; writer support requires a separate approved design. |
 | **No C++ output** | No `cpp_gen/` package, no C++ skeleton generation. Blueprint variables and decompiled Kismet are readable, but not as generated C++. |
@@ -29,7 +29,7 @@ These describe what `0.6.0-dev` actually does today.
   `FEdGraphPinType` and appears as `semantic.variables[].type`
   (`pin_category`, `pin_subcategory`). There is no literal `VarType` key.
 - **Kismet decompilation is implemented** and wired into v2
-  (`v2/package/legacy.py` → `kismet/decompile_bridge.py`), reported under
+  (`parsers/legacy_reader.py` → `kismet/decompile_bridge.py`), reported under
   coverage feature `blueprint.kismet`.
 - **There is no view or object-selection flag in the CLI.** `view`, `sections`,
   `roles`, `classes`, `fields`, `offset` and `object_ids` are Python-side

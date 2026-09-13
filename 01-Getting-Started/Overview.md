@@ -19,10 +19,10 @@
 | Version | `0.6.0-dev` · Python 3.10+ · zero runtime dependencies |
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | Build system | src layout; entry point `python -m uasset_read` (there is no `run.py`) |
-| Source size | 95 Python files / ~27,600 lines under `src/uasset_read/`, 4 top-level subpackages: `kismet`, `models`, `parsers`, `serializers` |
+| Source size | 69 Python files / 15,628 lines under `src/uasset_read/`, 4 top-level subpackages: `kismet`, `models`, `parsers`, `serializers` |
 | Output contract | `format: "uasset_read.package"`, `format_version: "2.0"` |
-| Asset handlers | 21 registered handler instances in `parsers/asset_types/handlers_impl.py`; 18 modules in `parsers/asset_types/` |
-| Containers | **loose files on the filesystem only** (`.pak` / `.utoc` / `.ucas` are target) |
+| Asset handlers | 21 registered handler instances in `parsers/asset_types/handlers_impl.py` (only module under `asset_types/`) |
+| Containers | **loose files on the filesystem only** (`.pak` package path / Zen bodies target; `.utoc` TOC parse available via `iostore.read_toc`) |
 | Package layouts | `legacy` only; `zen` is target (no `FZenPackageSummary` support in `src/`) |
 
 ## Core Capabilities (current)
@@ -52,11 +52,11 @@
   (`package` / `object` / `asset` / `decode`), with `offset` / `limit` /
   `max_bytes` budgets that report what they dropped.
 - **Agent tools** — `inspect_package`, `list_objects`, `get_object`,
-  `list_dependencies`, `get_diagnostics`, `extract_payload` (deferred, see
+  `list_dependencies`, `get_diagnostics`, `extract_payload` (cooked sidecars; see
   below).
-- **Animation IR** — `models/ir_anim.py` (`AnimBlueprintIR`, `AnimSequenceIR`,
-  `AnimMontageIR`, `AnimNotifyIR`, `BakedStateMachineIR` and friends) is live
-  and used by the four `parsers/asset_types/anim_*.py` modules.
+- **AnimBlueprint coverage** — `BlueprintFamilyHandler` extracts `state_machines`
+  for the `anim_blueprint` kind; summary handlers cover BlendSpace / AnimComposite /
+  AnimLayerInterface. There is no `models/ir_anim.py`.
 
 ## Removed (superseded — do not expect these)
 
@@ -78,8 +78,8 @@ The public API is now `parse_package_document` plus `ParseError` and
 |---|---|
 | Zen package reader | target — no Zen samples in `tests/samples/` (fixture gap `zen_package`) |
 | `.pak` container reading | target — no reader in `src/` |
-| IoStore `.utoc` / `.ucas` | target — no reader in `src/` |
-| Payload extraction | deferred — `payloads` is always empty; `extract_payload` returns `PAYLOAD_EXTRACTION_DEFERRED` and reads no bytes |
+| IoStore | partial — `iostore.read_toc` parses `.utoc`; `.ucas` chunk extract and Zen package bodies are target |
+| Payload extraction | partial — cooked sidecars extract real bytes; Zen/`.ucas` and missing export index return `PAYLOAD_EXTRACTION_DEFERRED` |
 | Unversioned properties | partial — mapping-driven `.usmap` path in `parsers/property_parser.py` only; there is **no `SchemaProvider`** in `src/` at all, not even an interface |
 | C++ skeleton generation | not implemented — `cpp_gen/` does not exist |
 | Parent-asset resolution | not implemented |

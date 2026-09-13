@@ -31,7 +31,7 @@ The local column names modules that exist in this build. The v1 `link/`,
 | `UFunction` script | `Runtime/CoreUObject/Public/UObject/Script.h` | `src/uasset_read/kismet/ufunction_reader.py` |
 | `FField` | `Runtime/Core/Public/UObject/Field.h` | `src/uasset_read/kismet/native_fields.py` |
 | `FPakFile` | `Runtime/PakFile/Public/IPlatformFilePak.h` | **not implemented** — no `.pak` reader exists |
-| IoStore TOC | `Runtime/CoreUObject/Public/IO/IoStoreOnDemand*` / `IIoContainerHeader` | **not implemented** — no `.utoc` / `.ucas` reader exists |
+| IoStore TOC | `Runtime/CoreUObject/Public/IO/IoStoreOnDemand*` / `IIoContainerHeader` | partial — `src/uasset_read/iostore.py` parses `.utoc` directory indexes; `.ucas` chunk extract is not implemented |
 
 ## Version mapping
 

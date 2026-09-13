@@ -20,8 +20,8 @@ The contract lives beside the source in the main repository:
   authoritative target architecture that this contract implements
 
 The producing code is `project_document()` in
-`src/uasset_read/v2/projection.py`; the model it projects is `PackageDocument`
-in `src/uasset_read/v2/document.py`.
+`src/uasset_read/projection.py`; the model it projects is `PackageDocument`
+in `src/uasset_read/models/document.py`.
 
 ## Top-Level Keys
 
@@ -175,10 +175,11 @@ Schema keys: `id`, `owner`, `kind`, `source_region`, `offset`, `stored_size`,
 `source_region` = `main` | `uexp` | `ubulk` | `uptnl` | `ucas`; `status` =
 `available` | `external` | `missing` | `unsupported`.
 
-**Current state: `payloads` is always `[]`.** The key is schema-required, and
-extraction is **deferred** — external container support (`.uexp`/`.ubulk`/
-`.utoc`/`.ucas`) is target work. `payloads` is therefore a placeholder envelope
-key, not a working feature; do not write a query that expects entries in it.
+**Current state: `payloads` is often empty at default depths.** The key is
+schema-required. Cooked `.uexp`/`.ubulk` sidecars can be extracted on demand via
+`agent_tools.extract_payload` (BulkData header mapping). Zen/`.ucas` and other
+container-backed regions remain deferred; do not assume every document carries
+non-empty `payloads` entries.
 
 ### `diagnostics[]` — `Diagnostic`
 
@@ -193,7 +194,7 @@ The contract also declares `object_id`, `property_path`, `offset`, `size`,
 when set; `recoverable` only when `false`. `property_path` and `count` are
 **contract-declared but not emitted** by today's `Diagnostic` model — treat them
 as **target** fields. Exception: the projection's synthetic `TRUNCATED` /
-`BUDGET_EXHAUSTED` entries are built as plain dicts in `v2/projection.py` and
+`BUDGET_EXHAUSTED` entries are built as plain dicts in `projection.py` and
 carry `"recoverable": true` explicitly.
 
 ```json

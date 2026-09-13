@@ -51,9 +51,9 @@ Audio is reached through the **package**, not through a loose media file:
 `SoundHandler` in `src/uasset_read/parsers/asset_types/handlers_impl.py` enriches `SoundWave`, `SoundCue`
 and `SoundAttenuation` objects with a `kind: "sound"` semantic block, pulling
 `Duration`, `SampleRate` and `NumChannels` out of the parsed property bag and
-recording `handler.SoundHandler` coverage. Actual audio samples are bulk payload, and
-payload extraction is deferred — the `extract_payload` agent tool always returns
-`code="PAYLOAD_EXTRACTION_DEFERRED"` with `available_ids=[]` and reads no bytes.
+recording `handler.SoundHandler` coverage. Actual audio samples are bulk payload;
+`extract_payload` reads cooked `.uexp`/`.ubulk` sidecars when an export index
+resolves, and returns `PAYLOAD_EXTRACTION_DEFERRED` otherwise.
 
 ## Removed from this page
 

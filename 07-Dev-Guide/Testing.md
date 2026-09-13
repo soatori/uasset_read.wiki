@@ -1,4 +1,4 @@
-# Testing Guide
+﻿# Testing Guide
 
 > **Status: current — v2 suite.** Architecture acceptance for v2 is defined in
 > `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
@@ -18,7 +18,7 @@ suite.
 | `tests/test_core.py` | **Strict contract layer.** Header states "exactly ten top-level `test_*` functions"; case bodies folded from the former `tests/contract/` layer are kept verbatim, and the original case name appears in the failure message |
 | `tests/test_samples.py` | Fixture-sample contracts (with `test_core.py`, the only permanent strict layer) |
 | `tests/test_blueprint_decode.py` | Blueprint deep decode: VarType (`FEdGraphPinType`) and `blueprint.kismet` coverage |
-| `tests/test_blueprint_graph.py` | Blueprint graph decoding (`v2/blueprint_graph.py`) |
+| `tests/test_blueprint_graph.py` | Blueprint graph decoding (`serializers/blueprint_graph.py`) |
 | `tests/test_size_baseline.py` | Size ratchet guard, see [Size ratchet](#size-ratchet) |
 | `tests/samples/` | `.uasset` sample files + `manifest.json` (no Python test code) |
 | `tests/size-baseline.json` | Ratchet ceilings for the guard above |

@@ -1,6 +1,6 @@
 # IR (Intermediate Representation)
 
-> **Status: superseded as a layer, with one live exception.** The graph IR layer this page documented — `PackageIR`, `ExportIR`, `GraphIR`, `NodeIR`, `PinIR`, plus `models/ir.py` and `ir_builder.py` — **has no class definitions and no module in `src/` any more**; it was deleted with the v1 pipeline. There is no IR Builder converting "serialization models to presentation models", and no renderer consuming an IR. What survives is (a) the serialization models, (b) the animation IR in `models/ir_anim.py`, and (c) the v2 object model that replaced graph IR. Do not treat the hierarchy below as current.
+> **Status: superseded as a layer.** The graph IR layer this page documented — `PackageIR`, `ExportIR`, `GraphIR`, `NodeIR`, `PinIR`, plus `models/ir.py`, `ir_builder.py`, and the former `models/ir_anim.py` animation IR — **have no class definitions and no modules in `src/` any more**. They were deleted with the v1 pipeline / later slimming waves. There is no IR Builder converting "serialization models to presentation models", and no renderer consuming an IR. Do not treat the hierarchy below as current.
 
 ## What replaced graph IR (current)
 
@@ -24,19 +24,9 @@ PackageDocument                      models/document.py
 
 Where the old hierarchy used to carry structure, v2 carries typed references: relations are `Relation` with a 10-value `kind` enum (`outer_of, class_of, generated_class_of, default_object_of, template_of, super_of, depends_on, preload_of, references, parent_class`), and cross-references are resolved into `ObjectRef`/`class_ref`/`outer_ref`/`super_ref`/`template_ref` on the record rather than during an IR build pass.
 
-## Live IR-style layer: animation IR (current)
+## Animation coverage (no IR module)
 
-`src/uasset_read/models/ir_anim.py` is present and imported by four current asset-type parsers. It defines:
-
-| Class | Consumed by |
-|-------|-------------|
-| `AnimBlueprintIR` | `parsers/asset_types/anim_blueprint.py` |
-| `AnimSequenceIR` | `parsers/asset_types/anim_sequence.py` |
-| `AnimMontageIR` | `parsers/asset_types/anim_montage.py` |
-| `AnimNotifyIR` | `parsers/asset_types/anim_common.py` (+ the three above) |
-| `BakedStateMachineIR`, `BakedStateIR`, `BakedTransitionIR`, `BakedExitTransitionIR` | `parsers/asset_types/anim_blueprint.py` |
-
-So "all IR has been removed" is **false**: animation IR is current, graph IR is not.
+There is **no** `models/ir_anim.py` and no `parsers/asset_types/anim_*.py` family. AnimBlueprint / AnimBlueprintGeneratedClass are handled by `BlueprintFamilyHandler` (kind `anim_blueprint`) in `parsers/asset_types/handlers_impl.py`, which extracts `state_machines` from decoded graphs. Separate summary handlers cover `BlendSpace`/`BlendSpace1D`, `AnimComposite`, and `AnimLayerInterface`.
 
 ## Serialization models (current)
 

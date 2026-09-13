@@ -1,4 +1,4 @@
-# Serializers
+﻿# Serializers
 
 **Status: current** (v2, `uasset_read 0.6.0-dev`).
 
@@ -22,8 +22,8 @@ serializers/
 ```
 
 The only v2 consumer of the header/table readers is
-`v2/package/legacy.py` (legacy `FPackageFileSummary` layout). The graph readers
-are consumed by `v2/blueprint_graph.py` (decode pass) and, for pin types and
+`parsers/legacy_reader.py` (legacy `FPackageFileSummary` layout). The graph readers
+are consumed by `serializers/blueprint_graph.py` (decode pass) and, for pin types and
 `FText`, by `parsers/asset_types/niagara_node.py`; `kismet/ufunction_reader.py`
 reuses `read_property_tag()`.
 
@@ -68,10 +68,10 @@ rejected, and reads or seeks past the current export bound raise
 
 ## Graph Serialization
 
-Current, and reached only from the v2 decode pass: `v2/package/legacy.py`
+Current, and reached only from the v2 decode pass: `parsers/legacy_reader.py`
 calls `_attach_blueprint_graph_extras()` only when `depth == "decode"` and the
 package is **not** cooked (`PKG_Cooked` clear); it then runs
-`v2/blueprint_graph.read_blueprint_graphs()`, which drives `serializers/graph.py`
+`serializers/blueprint_graph.read_blueprint_graphs()`, which drives `serializers/graph.py`
 and converts the result into JSON-safe dicts, capped by
 `MAX_GRAPHS_PER_PACKAGE`, `MAX_NODES_PER_GRAPH_OUTPUT` and
 `MAX_PINS_PER_NODE_OUTPUT`.
@@ -126,7 +126,7 @@ unknown bits as the `unknown_serialization_control_bits` diagnostic.
 ## Not In `serializers/`
 
 - **No Zen reader** (target, Phase 5): only the legacy `FPackageFileSummary`
-  layout is read. `v2/document.PackageInfo.layout` is typed
+  layout is read. `models/document.PackageInfo.layout` is typed
   `Literal["legacy", "zen"]`, but `"zen"` is unreachable today.
 - **No PAK, IoStore or container payload extraction** — target only.
   `package.PackageBundle` can hold `.uexp` sidecar bytes, but no tracked sample

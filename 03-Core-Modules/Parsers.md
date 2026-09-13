@@ -27,26 +27,9 @@ parsers/
 ├── properties_v2.py               # normalize_property_bag()
 ├── utils.py                       # resolve_name_from_index, read_validated_count_tolerant,
 │                                  #   make_enum_value, extract_inner_from_tag
-└── asset_types/                   # Semantic handler modules
+└── asset_types/                   # Semantic handlers
     ├── __init__.py                # Docstring only; see tests/test_handler_capability_ledger.py for coverage
-    ├── anim_blueprint.py          # UAnimBlueprintGeneratedClass -> models/ir_anim.py
-    ├── anim_sequence.py           # UAnimSequence -> models/ir_anim.py
-    ├── anim_montage.py            # UAnimMontage -> models/ir_anim.py
-    ├── anim_common.py             # Shared notify / float-curve extraction
-    ├── curve_table.py             # parse_curve_table()
-    ├── data_table.py              # parse_data_table()
-    ├── handlers_impl.py           # v2 semantic handlers: AssetHandler Protocol, _SupportsClasses, run_handlers()
-    ├── level_sequence.py          # parse_level_sequence()
-    ├── movie_scene.py             # MovieSceneHandler
-    ├── movie_scene_control_rig.py # ControlRig parameter track/section handlers
-    ├── niagara_node.py            # NiagaraNodeHandler — Niagara node pin decoding (#521)
-    ├── niagara_projection.py      # Shared tagged-property projection for Niagara aux exports (#521)
-    ├── opaque_stub.py             # parse_opaque_stub() — one shared plain function, no factory
-    ├── property_extractor.py      # build_properties_dict() and friends
-    ├── property_metadata.py       # build_property_metadata() — tagged-property projection
-    ├── skeleton.py                # parse_skeleton()
-    ├── sound_wave.py              # parse_sound_wave()
-    └── user_defined.py            # parse_user_defined() — UserDefinedEnum / UserDefinedStruct
+    └── handlers_impl.py           # All semantic handlers: _SupportsClasses, register_handler, run_handlers()
 ```
 
 **Superseded**: `class_serialization_strategy.py`, `asset_registry_parser.py`

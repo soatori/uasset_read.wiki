@@ -167,9 +167,8 @@ option in `create_parser()`. Any of them is an unknown-argument error
 
 - `--view` — `view` is Python-side only (`project_document(doc, view=...)`).
 - `--object`, `--objects` — id selection is the Python parameter `object_ids`.
-- `--extract-payload` — no such flag; payload extraction is deferred even in the
-  Agent tool (`code="PAYLOAD_EXTRACTION_DEFERRED"`, `available_ids=[]`, reads no
-  bytes).
+- `--extract-payload` — no such flag; payload extraction is Python/Agent-tool
+  only (`agent_tools.extract_payload`), not a CLI option.
 - `--json` — there is no format switch; output is always the package document.
 - `--full-parse`, `--verbose`, `--function-graphs`, `--export`, `--schema` —
   v1-era options, gone.

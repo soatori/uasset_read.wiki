@@ -162,9 +162,10 @@ call the same API and projection — `inspect_package`, `list_objects`,
 per-tool `max_bytes` defaults are 4096 / 16384 / 32768 / 8192 / 8192 / 65536.
 `get_object` returns a single object dict (`view="raw"`) or the structured
 `code="OBJECT_NOT_FOUND"` / `stage="agent.get_object"` shape with
-`available_ids` from the document. `extract_payload` is **deferred**: it never
-opens or reads the file and always returns
-`code="PAYLOAD_EXTRACTION_DEFERRED"`, `available_ids=[]`.
+`available_ids` from the document. `extract_payload` opens the package bundle,
+discovers `.uexp`/`.ubulk` sidecars, and returns base64 bytes when an export
+index resolves; otherwise it answers `code="PAYLOAD_EXTRACTION_DEFERRED"`,
+`available_ids=[]`. Zen/`.ucas` remains deferred.
 
 ## Working Examples
 
@@ -224,7 +225,7 @@ project_document(doc, depth="asset", fields=["id", "name", "roles"])["objects"][
 | `renderers/`, `IRenderer`, `RenderOptions`, `MarkdownRenderer`, `RENDERER_REGISTRY`, `build_package_ir` | **deleted** with the v1 pipeline (zero matches in `src/`); see [[06-Output/Renderers|Renderers]] |
 | `semantic/` package, `build_semantic_ir`, `render_semantic_json`, `SemanticIR`, `PackageIR`, `ir_builder.py` | **deleted**; Semantic JSON 1.x is historical output |
 | `parse_single(path, format=...)` and every other `format=` call shape | **historical**; the current entry point is `parse_package_document(file_path, *, depth=...)` |
-| Animation IR under `src/uasset_read/models/ir_anim.py` | **current**, but it is an internal parse model for the anim asset-type handlers, not an output formatter |
+| Animation IR under `models/ir_anim.py` | **removed** — AnimBlueprint state machines are extracted inline by `handlers_impl.BlueprintFamilyHandler` |
 
 ## Related
 

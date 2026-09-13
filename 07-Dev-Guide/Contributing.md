@@ -1,4 +1,4 @@
-# Contributing Guidelines
+﻿# Contributing Guidelines
 
 > **Status: current.** Repository-wide rules are in `AGENTS.md` in the main
 > repository. The target architecture is
@@ -51,7 +51,7 @@ forbidden prefixes, which include `wiki/`, `temp/`, `scripts/`,
   degrade gracefully: `compression` is the one declared optional-dependency
   group (`brotli`, `zstandard`) in `pyproject.toml`.
 - Encryption and MCP support are **not** implemented; there is no MCP adapter,
-  and `src/uasset_read/v2/agent_tools.py` is transport-agnostic on purpose.
+  and `src/uasset_read/agent_tools.py` is transport-agnostic on purpose.
   Do not add a dependency for either without an approved design.
 - A mandatory dependency requires documented maintenance value, license
   review, and cross-platform CI evidence.
