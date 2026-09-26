@@ -20,7 +20,7 @@ These describe what `0.6.0-dev` actually does today.
 | **No C++ output** | No `cpp_gen/` package, no C++ skeleton generation. Blueprint variables and decompiled Kismet are readable, but not as generated C++. |
 | **No parent-asset resolution** | Parent chains are not followed; `super_ref` is reported, not resolved into another package's document. |
 | **Handler coverage is explicit, not implied** | Unhandled classes surface through `coverage[].status` (`present` / `partial` / `missing` / `unsupported`) rather than failing the parse. |
-| **Fixture gaps cap what is proven** | `tests/samples/manifest.json` tracks 54 samples with 7 recorded gaps, including `zen_package`, `pak_container`, `iostore_container`, `sidecar_files` and `curve_table` (`unversioned_properties` is `unknown`). Untested paths are not guaranteed. |
+| **Fixture gaps cap what is proven** | `tests/samples/manifest.json` tracks 66 samples with 7 recorded gaps, including `zen_package` (`missing`), `pak_container` (`missing`), `iostore_container` (`partial`), `sidecar_files` (`available`) and `curve_table` (`available`); `unversioned_properties` is `partial`. Untested paths are not guaranteed. |
 | **Output is versioned but not frozen** | `format_version: "2.0"` is emitted; the contract-stability freeze described in `docs/designs/2026-08-31-v2-contract-stability.md` in the main repository is not yet emitted. |
 
 ### Not limitations, but commonly mistaken for them

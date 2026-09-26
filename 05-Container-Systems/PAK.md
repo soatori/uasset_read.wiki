@@ -10,7 +10,7 @@
 |-------|--------|----------|
 | Any `.pak` reader | **not implemented** | There is no `src/uasset_read/pak/` package, and no `PakFileReader`, `FPak`, `FPakInfo` or `parse_pak` symbol anywhere in `src/` |
 | Container decompression | **not implemented** | `zstandard` / `brotli` are imported only by `src/uasset_read/mappings.py` for `.usmap` mapping data; there is no `lz4` import anywhere in `src/` |
-| `.pak` test sample | **missing** | `tests/samples/manifest.json` fixture gap `pak_container` → `status: "missing"` ("No .pak container samples available.") |
+| `.pak` test sample | **missing** | `tests/samples/manifest.json` fixture gap `pak_container` → `status: "missing"`; the tracked `MyProject-Windows.pak` is an IoStore-wrapper negative case (`kind == "iostore_wrapper"`), not a traditional FPakFile |
 | `source.kind = "pak"` | **reserved literal** | The output schema allows `loose \| pak \| iostore \| memory`, but `_build_source_info()` in `src/uasset_read/parsers/legacy_reader.py` always emits `"loose"` |
 | Container in the document | **filesystem only** | `python -m uasset_read <file> --list-package-files` reports `"container": "filesystem"`; `open_package_bundle()` in `src/uasset_read/package.py` only resolves a loose `.uasset`/`.umap` path plus same-named sidecar files, via `FileSystemPackageProvider` (the only provider, and its `container` attribute is the literal `"filesystem"`) |
 

@@ -85,17 +85,18 @@ trips `test_docs_tree_within_baseline`.
 
 ## Fixtures and known gaps
 
-`tests/samples/manifest.json` currently records **54 samples**, **3 golden
-files**, and **7 fixture gaps**. Gating state per gap:
+`tests/samples/manifest.json` currently records **66 samples**, **3 golden
+files**, and **7 fixture gaps**. Gating state per gap (kept in step by
+`test_fixture_gap_statuses_pin_the_capability_boundary`):
 
 | Gap | Status | Blocks |
 |-----|--------|--------|
 | `zen_package` | missing | Zen reader (`PackageInfo.layout` can only be `legacy` today) |
-| `iostore_container` | missing | IoStore container work |
-| `pak_container` | missing | container streaming |
-| `sidecar_files` | missing | `.uexp` / `.ubulk` / `.uptnl` payload paths |
-| `unversioned_properties` | unknown | unversioned-property path |
-| `curve_table` | missing | CurveTable handler |
+| `iostore_container` | partial | `.ucas` chunk extraction / Zen bodies (TOC + directory index only) |
+| `pak_container` | missing | container streaming (the tracked `.pak` is an IoStore-wrapper negative case) |
+| `sidecar_files` | available | — (covered) |
+| `unversioned_properties` | partial | cooked/Zen unversioned path (editor-saved + `.usmap` only) |
+| `curve_table` | available | — (covered) |
 | `no_b_is_asset_package` | covered | — (covered by `uasset_rs_UE410_SimpleRefsSoftRef.uasset`) |
 
 Do not write a test that asserts behavior for a missing fixture, and do not

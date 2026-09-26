@@ -10,8 +10,8 @@
 | Claim | Status | Evidence |
 |-------|--------|----------|
 | IoStore package body extract | **target** | `src/uasset_read/iostore.py` can parse `.utoc` directory indexes (`read_toc`); `.ucas` chunk extract and Zen package bodies are not implemented |
-| IoStore sample | **missing** | `tests/samples/manifest.json` fixture gap `iostore_container` → `status: "missing"` ("No IoStore (.utoc/.ucas) container samples.") |
-| Zen package sample | **missing** | Gap `zen_package` → `status: "missing"`: "All 54 samples use legacy FPackageFileSummary layout." It is `needed_for`: "Phase 5 (Zen & Container Streaming) — ZenPackageReader implementation" |
+| IoStore sample | **partial** | `tests/samples/manifest.json` fixture gap `iostore_container` → `status: "partial"`: the tracked `.utoc` files cover TOC parsing and directory-index listing, but the 259 MB `MyProject-Windows.ucas` is gitignored and no `.ucas` chunk body is decoded |
+| Zen package sample | **missing** | Gap `zen_package` → `status: "missing"`: every sample in the manifest uses the legacy `FPackageFileSummary` layout. It is `needed_for`: "Phase 5 (Zen & Container Streaming) — ZenPackageReader implementation" |
 | `ZenPackageReader` | **target** | No such class in `src/`; the only package reader is `LegacyPackageReader` (`parsers/legacy_reader.py`). `iostore.read_toc` exists for TOC-only inspection |
 | `source.kind = "iostore"` | **reserved literal** | Schema allows `loose \| pak \| iostore \| memory`; `_build_source_info()` in `src/uasset_read/parsers/legacy_reader.py` hard-codes `"loose"` |
 | `package.layout = "zen"` | **reserved literal** | Schema allows `legacy \| zen`; the only reader passes `package_layout="legacy"`, so `zen` is never produced |
