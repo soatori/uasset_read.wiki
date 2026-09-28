@@ -1,6 +1,6 @@
 # Object Linker
 
-> **Status: historical module, superseded by v2 relations.** The `link/`
+> **Status: historical module, superseded by package-document relations.** The `link/`
 > package described on this page has been removed from `src/`. `PackageLinker`,
 > `UObjectInstance`, `ParseResult` and `_cleanup_archive_diagnostics` have **zero
 > occurrences in `src/`** and must not be used as imports or as a description of
@@ -9,10 +9,10 @@
 The v1 design reconstructed an FLinkerLoad-style object graph in phases
 (`link()` → `preload()` → `post_load()`), creating live instance objects with
 `super_object` / `template_object` / `dependencies` links. **Nothing like that
-runs today**: v2 does not instantiate objects, resolve a class default object at
+runs today**: the current pipeline does not instantiate objects, resolve a class default object at
 runtime, or run a `post_load` fix-up pass.
 
-## What v2 does instead (current)
+## What the package document does instead (current)
 
 Object references are recorded as *data* on each object and as explicit edges in
 a document-level relation table.
@@ -58,8 +58,7 @@ def open_package_bundle(path: str, tolerant: bool = False) -> PackageBundle:
 (`FileSystemPackageProvider.open_package_bundle` — `package.py:203` — keeps a
 `budget=` parameter; the module-level function does not.)
 
-The CLI surfaces this as `--list-package-files` ("List discovered package
-files"), and `source` in the projected document records what was opened — note
+and `source` in the projected document records what was opened — note
 that `SourceInfo.kind` only ever reports `loose` today, since `pak`, `iostore`
 and `memory` are reserved values without a reader behind them.
 

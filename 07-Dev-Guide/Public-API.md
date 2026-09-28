@@ -1,6 +1,6 @@
 # Public API Reference
 
-> **Status: current — v2, `uasset_read` 0.6.0-dev.** The public surface is
+> **Status: current — `uasset_read` 0.6.0-dev, v4 output contract.** The public surface is
 > exactly the four names in `uasset_read.__all__`. Everything else in the
 > package is internal and carries no stability promise. The v1 functions this
 > page used to document (`parse_single`, `parse_batch`, `diff_single`,
@@ -37,7 +37,7 @@ parse_package_document(
     tolerant: bool = True,
     mappings_path: str | None = None,
     game: str | None = None,
-    depth: Literal["package", "object", "asset", "decode"] = "asset",
+    depth: Literal["package", "object", "asset", "decode"] = "decode",
     object_ids: list[str] | None = None,
 ) -> PackageDocument
 ```
@@ -55,7 +55,7 @@ Everything after `file_path` is **keyword-only**.
 
 > `resolve_parents` / `parent_root` were removed 2026-09-10 when parent-asset resolution was retired (Gate G; D1 §7).
 
-Docstring first line: *"Parse a .uasset/.umap and return a v2 PackageDocument."*
+Docstring first line: *"Parse a .uasset/.umap and return a PackageDocument."*
 
 ```python
 from uasset_read import parse_package_document
@@ -66,7 +66,8 @@ for obj in doc.objects:
 ```
 
 The returned `PackageDocument` is the same object the CLI and the agent tools
-project from, so no second parse is needed to change view or depth.
+project from, so no second parse is needed. `depth` / `object_ids` select parse
+work; `mode` (`normal` / `debug`) selects the output surface.
 
 ## What you get back
 
@@ -99,32 +100,35 @@ sub-object) and never filters other objects out of `objects`.
 When a document is projected to JSON (`src/uasset_read/projection.py`):
 
 - `format` == `"uasset_read.package"`
-- `format_version` == `"2.0"`
-- `view` ∈ `semantic` \| `raw` \| `debug`
-- Required top-level keys: `format`, `format_version`, `view`, `depth`,
-  `source`, `package`, `objects`, `payloads`, `diagnostics`, `summary`
-- Optional top-level keys: `relations`, `dependencies`, `next_offset`,
-  `truncation`, `debug`
+- `format_version` == `"4.0"`
+- `mode` ∈ `normal` \| `debug`
+- Required top-level keys (13): `format`, `format_version`, `mode`, `source`,
+  `package`, `summary`, `objects`, `relations`, `dependencies`, `projections`,
+  `payloads`, `sidecars`, `diagnostics`
+- Optional top-level key: `debug` (debug mode only)
 
-Machine-readable contract: `docs/designs/contract/package_document_v2.schema.json`
-and `docs/designs/contract/package_document_v2.example.json` in the main repository.
+Machine-readable contract: `docs/designs/contract/package_document_v4.schema.json`
+in the main repository (frozen 2026-09-28; the v2/v3 contract files were
+deleted at the v4 freeze).
 
 Note the wire/model naming difference: schema definition `ObjectEntry` is the
 serialized shape of the `ObjectRecord` model class.
 
-## Views and depth are Python-side
+## No views, no output selection
 
-The CLI has **no** `--view` flag: view and section selection are
-`project_document(...)` concerns in `src/uasset_read/projection.py`
-(internal). Likewise there is no `--object` flag; selecting objects by id is
-the `object_ids` parameter above. See [[06-Output/CLI|CLI]] for the exact CLI
-surface.
+There is no `view`, `depth`, `sections`, `offset`, `limit` or `max_bytes`
+parameter anywhere in the public surface: `project_document(document, *,
+mode="normal"|"debug")` is the sole envelope producer and always emits the full
+document. `depth` and `object_ids` on `parse_package_document` are **parse
+inputs**, not output surfaces; the CLI exposes neither. See [[06-Output/CLI|CLI]]
+for the exact CLI surface.
 
 ## Agent tools (internal)
 
-`src/uasset_read/agent_tools.py` defines six tool functions:
-`inspect_package`, `list_objects`, `get_object`, `list_dependencies`,
-`get_diagnostics`, `extract_payload`.
+`src/uasset_read/agent_tools.py` defines two public tool functions:
+`inspect_package(file_path, *, mode="normal")` (returns exactly the projected
+document) and `extract_payload(file_path, payload_id, *, max_bytes=65536,
+export_index=None)`.
 
 `extract_payload` extracts cooked sidecar bytes (`.uexp`/`.ubulk`) when an
 export index can be resolved from `payload_id` or the keyword argument. When
@@ -154,11 +158,11 @@ The internal `_HANDLERS` list holds 21 instances of those 20 concrete classes
 Verified real at `depth="decode"`: **VarType decoding** (`FEdGraphPinType`,
 `handlers_impl.py`) and **Kismet decompilation** (`parsers/legacy_reader.py` calling
 `extract_kismet_decompiled` in `src/uasset_read/kismet/decompile_bridge.py`),
-covered by `tests/test_blueprint_decode.py`.
+covered by the sample contracts in `tests/test_samples.py`.
 
-Not implemented: **C++ skeleton generation** (no `cpp_gen/` in `src/`).
-Parent-asset resolution was retired 2026-09-10 (Gate G product decision); these
-are target gaps, not API gaps to work around.
+Not implemented: **C++ skeleton generation** (no `cpp_gen/` in `src/`) — and
+retired as a target by the 2026-09-28 v4 amendment. Parent-asset resolution was retired 2026-09-10 (Gate G product decision); these
+are out of scope, not API gaps to work around.
 
 Graph IR and the former animation IR modules are gone. AnimBlueprint state
 machines are extracted inline by `BlueprintFamilyHandler`

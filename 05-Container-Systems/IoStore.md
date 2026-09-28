@@ -19,9 +19,8 @@
 | Payload extraction | **partial** | Cooked sidecars extract via `models/payloads.py` + `agent_tools.extract_payload`; Zen/`.ucas` remains deferred and returns `PAYLOAD_EXTRACTION_DEFERRED` |
 
 A `.utoc` or `.ucas` path is **not** a valid input to the tool. The CLI positional
-argument is documented as a path to a `.uasset`/`.umap` file, and
-`python -m uasset_read <file> --list-package-files` reports
-`"container": "filesystem"` — plain filesystem discovery, no container.
+argument is documented as a path to a `.uasset`/`.umap` file, and the document's
+`source.kind` is always `"loose"` — plain filesystem discovery, no container.
 
 ## Removed from this page
 

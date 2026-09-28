@@ -1,6 +1,6 @@
 # Parsing Pipeline
 
-> **Status: current — v2 package-first pipeline (`uasset_read` 0.6.0-dev).** This page documents implemented code. The target architecture and migration gates live in `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main repository. Everything this page described before Phase 6 was deleted; that material is preserved below as **historical** only.
+> **Status: current — package-first pipeline (`uasset_read` 0.6.0-dev, v4 output contract).** This page documents implemented code. The target architecture and migration gates live in `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main repository. Everything this page described before Phase 6 was deleted; that material is preserved below as **historical** only.
 
 ## Current overview
 
@@ -61,11 +61,17 @@ When `object_ids` is supplied, `legacy_reader.py` builds the target set from ids
 - Memory is gated by `ResourceBudget` (`memory_safety.py`).
 - No v1 class-handler dispatch happens in the property stage; v2 handlers consume the normalized property bag plus bounded extras (`legacy_reader.py`).
 
-### Depth gating is enforced at projection time
+### v4 output requires a full-decode document
 
-`project_document(doc, *, view="semantic", depth="asset", …)` refuses a mismatch: projecting at a depth other than the one the document was parsed at raises `ValueError: cannot project at depth …: document was parsed at depth …` (`projection.py:164`). Parsed depth is carried on the document (`PackageDocument.depth`).
-
-`view` and `sections` are **Python-side projection parameters only**. The CLI exposes `--depth`, `--limit` and `--max-bytes`, but there is no `--view` flag.
+`project_document(document, *, mode="normal"|"debug")` refuses anything but a
+full decode document: projecting a document parsed at a shallower depth raises
+`ValueError: v4 output requires a full depth='decode' document; got depth=…`
+(`projection.py`). Parsed depth is carried on the document
+(`PackageDocument.depth`) and remains a **parse input** of
+`parse_package_document(..., depth=...)` — it is not an output surface. There
+are no `view` / `sections` / `limit` / `max_bytes` parameters, and the CLI has
+to offer no `--depth` / `--limit` / `--max-bytes` flags: one package in, one
+full document out (`normal` or `debug`).
 
 ### Handler stage
 
@@ -77,7 +83,7 @@ The registry `_HANDLERS` is a **list of 21 entries covering 20 distinct classes*
 
 Handlers can declare a capability tier (`summary` / `decoded`, per the `AssetHandler` docstring); undeclared handlers are summary-tier.
 
-Blueprint decode depth is real and current: graph/node/pin decode, declaration, SCS components, and `NewVariables` with `VarType` decoded as `FEdGraphPinType` (`handlers_impl.py` `_extract_variables`; the code comment at `:1145` records that the struct is decoded by `binary_or_native_handlers`), plus Kismet decompilation reached through `kismet/decompile_bridge.py` (`legacy_reader.py:1101`). Proven by `tests/test_blueprint_decode.py`.
+Blueprint decode depth is real and current: graph/node/pin decode, declaration, SCS components, and `NewVariables` with `VarType` decoded as `FEdGraphPinType` (`handlers_impl.py` `_extract_variables`; the code comment at `:1145` records that the struct is decoded by `binary_or_native_handlers`), plus Kismet decompilation reached through `kismet/decompile_bridge.py` (`legacy_reader.py:1101`). Proven by the sample contracts in `tests/test_samples.py`.
 
 ### Property stage scale
 
@@ -101,10 +107,10 @@ Blueprint decode depth is real and current: graph/node/pin decode, declaration, 
 | Kismet | `kismet/` | bytecode extraction, decompilation, `decompile_bridge.py` |
 | Projection | `projection.py` | view/depth/sections, byte budget, `uasset_read.package` envelope |
 | Payload refs | `models/payloads.py` | cooked sidecar discovery + BulkData mapping (Zen/`.ucas` deferred) |
-| Agent tools | `agent_tools.py` | 6 transport-agnostic tool functions |
+| Agent tools | `agent_tools.py` | 2 transport-agnostic tool functions (`inspect_package`, `extract_payload`) |
 | CLI | `cli.py` | argument surface, retired-flag rejection |
 
-Containers: `open_package_bundle(path, tolerant=False)` (module-level, `package.py:238`) is used by `--list-package-files` (`cli.py:312`); the `FileSystemPackageProvider` method (`package.py:203`) keeps the `budget=` parameter with a `ResourceBudget.reserve` guard. The old `provider=`/`budget=` kwargs and `PackageBundle.provider` field were removed in the 2026-09 cleanup; `PackageBundle.container("filesystem")` remains. **Current** provider is filesystem-only. PAK and IoStore providers are **target** — no reader exists (`FPak`/`FPakInfo`/`PakFileReader` have zero matches in `src/`).
+Containers: `open_package_bundle(path)` (module-level, `package.py`) is used by `parse_package_document` (`package.py`) and by `extract_payload` (`agent_tools.py`); the `FileSystemPackageProvider` method keeps a `budget=` parameter with a `ResourceBudget.reserve` guard. The old `provider=`/`budget=` kwargs and `PackageBundle.provider` field were removed in the 2026-09 cleanup; `PackageBundle.container("filesystem")` remains. **Current** provider is filesystem-only. PAK and IoStore providers are **target** — no reader exists (`FPak`/`FPakInfo`/`PakFileReader` have zero matches in `src/`).
 
 ## Historical: the v1 pipeline (superseded, deleted)
 
@@ -117,7 +123,7 @@ The following appeared on this page as current and **no longer exists anywhere i
 - `core/`, `link/` (`PackageLinker`), `graph/`, `blueprint/`, `cpp_gen/`
 - `ParseResult`, `EUEVersion` — no such symbols in `src/`
 
-Output routing was likewise two-track (`JSON` via the semantic pipeline, `Markdown` via a renderer). **Current** output is a single `uasset_read.package` document; `--legacy-json`, `--markdown`, `--list-formats` and `--diff` now exit with an error stating they were removed together with the v1 pipeline (batch mode via `--batch` is a live v2 feature, not part of that retired set).
+Output routing was likewise two-track (`JSON` via the semantic pipeline, `Markdown` via a renderer). **Current** output is a single `uasset_read.package` document (`format_version: "4.0"`, modes `normal`/`debug`); `--legacy-json`, `--markdown`, `--list-formats`, `--diff` and `--batch` are all rejected as unknown arguments (the batch mode that briefly existed in the v2/v3 era was retired with the 2026-09-28 v4 output amendment).
 
 Animation is **not** an IR module any more: AnimBlueprint state machines are extracted inline by `handlers_impl.BlueprintFamilyHandler`; graph IR is **gone**. See [[02-Architecture/IR|IR]].
 

@@ -12,7 +12,7 @@
 | Container decompression | **not implemented** | `zstandard` / `brotli` are imported only by `src/uasset_read/mappings.py` for `.usmap` mapping data; there is no `lz4` import anywhere in `src/` |
 | `.pak` test sample | **missing** | `tests/samples/manifest.json` fixture gap `pak_container` → `status: "missing"`; the tracked `MyProject-Windows.pak` is an IoStore-wrapper negative case (`kind == "iostore_wrapper"`), not a traditional FPakFile |
 | `source.kind = "pak"` | **reserved literal** | The output schema allows `loose \| pak \| iostore \| memory`, but `_build_source_info()` in `src/uasset_read/parsers/legacy_reader.py` always emits `"loose"` |
-| Container in the document | **filesystem only** | `python -m uasset_read <file> --list-package-files` reports `"container": "filesystem"`; `open_package_bundle()` in `src/uasset_read/package.py` only resolves a loose `.uasset`/`.umap` path plus same-named sidecar files, via `FileSystemPackageProvider` (the only provider, and its `container` attribute is the literal `"filesystem"`) |
+| Container in the document | **filesystem only** | `source.kind` in the projected document is always `"loose"`; `open_package_bundle()` in `src/uasset_read/package.py` only resolves a loose `.uasset`/`.umap` path plus same-named sidecar files, via `FileSystemPackageProvider` (the only provider, and its `container` attribute is the literal `"filesystem"`) |
 
 The only "container" concept implemented today is the loose package bundle: a
 `.uasset`/`.umap` on the filesystem plus optional `.uexp`/`.ubulk`/`.uptnl` sidecars
@@ -27,7 +27,6 @@ loose file. The CLI's positional argument is documented as a path to a
 
 ```bash
 python -m uasset_read path/to/extracted/file.uasset
-python -m uasset_read path/to/extracted/file.uasset --depth package
 ```
 
 There is no supported way to hand a `.pak` path to this tool.

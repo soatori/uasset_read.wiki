@@ -9,7 +9,7 @@
 > `MarkdownRenderer`, `JSONRenderer`, `register_renderer`, `get_renderer`,
 > `list_formats` and `build_package_ir` return **zero matches**.
 >
-> For what output actually is now, read [[06-Output/Output-Format|Output-Format]] and [[06-Output/Formatters|Formatters]];
+> For what output actually is now, read [[06-Output/Output-Format|Output-Format]] and [[06-Output/Projection|Projection]];
 > for how to invoke it, read [[06-Output/CLI|CLI]].
 
 ## Removal Record
@@ -24,18 +24,19 @@ The deletion is executed fact, not a target:
 - **Markdown rendering was closed as `wontfix`** (§5 decision record, dated
   2026-09-05, of the same document). All three old output capabilities were
   closed that way: Semantic 1.x JSON (`semantic/`, `--legacy-json`) because the
-  v2 `uasset_read.package` schema fully replaces it; Markdown rendering
+  v4 `uasset_read.package` contract fully replaces it; Markdown rendering
   (`renderers/markdown_renderer.py`, `--markdown`) because it belonged to the
   deprecated legacy output format; the format registry
   (`core.list_formats`, `--list-formats`) because one format leaves nothing to
-  list. The only v2 output is `PackageDocument` JSON.
+  list. The only output is the `uasset_read.package` document.
 - `--markdown`, `--legacy-json`, `--list-formats` and `--diff` are
   **retired flags** that now abort with
   `... was removed together with the v1 pipeline ...`. See [[06-Output/CLI|CLI]].
 - `--diff` is handled differently from the three rows above: this **flag** is
   retired and errors out, while §5 records the underlying diff *workflow
   capability* as deferred pending a separate product decision. (`--batch` was
-  likewise retired with v1 but has since come back as a live v2 batch mode; the
+  likewise retired with v1; a v2-era batch mode came back briefly and was retired
+  again by the 2026-09-28 v4 output amendment;
   old v1 batch report format is still gone.)
 - `docs/designs/README.md` in the main repository records the remaining
   **Gate C doc-sync** item precisely because wiki pages presented this deleted
@@ -84,11 +85,11 @@ on this page fail at import time; each of these was re-checked against
 |----------------------|---------------------------|
 | Format registry + `get_renderer("markdown")` | none — there is exactly one output format, no registry and no pluggable interface |
 | `MarkdownRenderer` → Markdown + Mermaid | nothing; Markdown output is `wontfix` and does not exist |
-| `render_semantic_json()` / Semantic JSON 1.x (`format: "uasset_read.asset_semantic"`) | `project_document()` + `json.dumps()` → `uasset_read.package` `format_version "2.0"` |
+| `render_semantic_json()` / Semantic JSON 1.x (`format: "uasset_read.asset_semantic"`) | `project_document()` + `json.dumps()` → `uasset_read.package` `format_version "4.0"` |
 | `PackageIR`, `SemanticIR`, `build_package_ir()`, `build_semantic_ir()`, `ir_builder.py` | `PackageDocument` of `ObjectRecord`s (`models/document.py`, `models/object_model.py`) |
-| `RenderOptions.output_level` `"standard"` / `"debug"` | the projection `view` axis `semantic` / `raw` / `debug` (different mechanism, similar intent) |
+| `RenderOptions.output_level` `"standard"` / `"debug"` | the projection `mode` axis `normal` / `debug` (different mechanism, similar intent; the intermediate v2 `view` axis is retired) |
 | `RenderOptions.hex_view` | none — the library-level hex-view recording in `archive.py` (`enable_hex_view()` / `get_hex_view_entries()`) was also fully deleted in the 2026-09 cleanup |
-| `RenderOptions.include_schema` | no counterpart; property descriptions live in `objects[].properties` / `properties_summary` |
+| `RenderOptions.include_schema` | no counterpart; property descriptions live in `objects[].properties` (full ordered bag) |
 | `parse_single(path, format=...)` | `parse_package_document(file_path, *, tolerant, mappings_path, game, depth, object_ids)` |
 | `--markdown`, `--list-formats` | retired flags that error out |
 
@@ -103,10 +104,10 @@ The renderer layer existed to serve a v1 model that selected one primary export
 and rendered it into a chosen text format. The retirement decision (§5 of
 `docs/designs/2026-08-31-v1-retirement-plan.md` in the main repository) records
 the reason in its own words: those output formats are deprecated as a whole, the
-v2 `uasset_read.package` schema replaces them completely, and with exactly one
+v4 `uasset_read.package` contract replaces them completely, and with exactly one
 format left a registry has nothing to list. The package-first model keeps every
 export in `objects[]`, lets `bIsAsset` add a role instead of choosing a winner,
-and reduces "presentation" to a projection over one model — see [[06-Output/Formatters|Formatters]].
+and reduces "presentation" to a projection over one model — see [[06-Output/Projection|Projection]].
 
 The removal was executed as one atomic change with no half-deleted state left
 behind (§3 Gate B item 3 of the same document), and `--legacy-json` exits with an
@@ -117,6 +118,6 @@ output description to historical — the rule this page exists to satisfy.
 ## Related
 
 - [[06-Output/Output-Format|Output-Format]] — **current**: the `uasset_read.package` 2.0 envelope
-- [[06-Output/Formatters|Formatters]] — **current**: the projection layer that replaced rendering
+- [[06-Output/Projection|Projection]] — **current**: the projection layer that replaced rendering
 - [[06-Output/CLI|CLI]] — **current**: flag surface, including the retired v1 flags
 - [[02-Architecture/IR|IR]] — architecture page for the intermediate representations

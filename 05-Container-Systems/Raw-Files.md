@@ -27,7 +27,6 @@ parse_package_document(
 ```bash
 python -m uasset_read path/to/file.uasset
 python -m uasset_read path/to/file.uasset --mappings path/to/mappings.usmap
-python -m uasset_read path/to/file.uasset --list-package-files
 ```
 
 ## What each raw file type is today
@@ -36,10 +35,10 @@ python -m uasset_read path/to/file.uasset --list-package-files
 |---------|--------|---------|
 | `.uasset`, `.umap` | **current** | The only document input; parsed by `LegacyPackageReader` in `src/uasset_read/parsers/legacy_reader.py` |
 | `.usmap` | **current** (optional input) | Loaded for `--mappings` / `mappings_path=`. Reader in `src/uasset_read/mappings.py`; compression method 0 (none), 2 (Brotli, needs the optional `brotli` package) and 3 (ZStandard, needs the optional `zstandard` package) — anything else raises `ParseError` |
-| `.jmap`, `.jmap.gz` | **current** (optional input) | CUE4Parse-compatible JSON mapping files; `.gz` unwrapped with stdlib `gzip`. Dispatch is by extension, and an unknown extension raises `ParseError("Unsupported mapping file type: …")` |
-| `.uexp` | **current (wired)** | `PACKAGE_PAYLOAD_EXTENSIONS` and `open_package_bundle()` in `src/uasset_read/package.py` discover it, `--list-package-files` reports it, and `PackageBundle.open_archive()` splices it into the `PackageArchive` the reader consumes. An address-space guard in `parsers/legacy_reader.py` rejects the `.uexp` region (`reject_uexp_region()`) when `main_size != TotalHeaderSize`, so SerialOffsets cannot misresolve. |
-| `.ubulk`, `.uptnl` | **discovery only** | Same sidecar discovery as `.uexp`; no reader consumes them, and `payloads` is emitted as an empty list (`src/uasset_read/projection.py`) |
-| `.json` | **output only** | PackageDocument JSON (`format: "uasset_read.package"`, `format_version: "2.0"`) to stdout or `--output`. No JSON *input* for assets, apart from `.jmap` mappings |
+| `.jmap`, `.jmap.gz` | **removed** (2026-09-10) | CUE4Parse-compatible JSON mappings were dropped; `.usmap` is the only mapping format (`mappings.py` has zero `jmap` matches) |
+| `.uexp` | **current (wired)** | `PACKAGE_PAYLOAD_EXTENSIONS` and `open_package_bundle()` in `src/uasset_read/package.py` discover it, and `PackageBundle.open_archive()` splices it into the `PackageArchive` the reader consumes. An address-space guard in `parsers/legacy_reader.py` rejects the `.uexp` region (`reject_uexp_region()`) when `main_size != TotalHeaderSize`, so SerialOffsets cannot misresolve. |
+| `.ubulk`, `.uptnl` | **payload path** | Same sidecar discovery as `.uexp`; `payloads[]` descriptors are emitted in the v4 document, and bytes are read on demand by `agent_tools.extract_payload` (BulkData header mapping) when an export index resolves |
+| `.json` | **output only** | PackageDocument JSON (`format: "uasset_read.package"`, `format_version: "4.0"`) to stdout or `--output`. No JSON *input* for assets, apart from `.usmap` mappings |
 | `.pak`, `.utoc`, `.ucas` | **not implemented** | No container reader; see [PAK](PAK) and [IoStore](IoStore) |
 | `.ini` | **not implemented** | Zero matches in `src/`; UE `.ini` config files are not read |
 | `.locres`, `.locmeta` | **not implemented** | Zero matches in `src/`; no localization-resource reader |

@@ -21,19 +21,21 @@ These describe what `0.6.0-dev` actually does today.
 | **No parent-asset resolution** | Parent chains are not followed; `super_ref` is reported, not resolved into another package's document. |
 | **Handler coverage is explicit, not implied** | Unhandled classes surface through `coverage[].status` (`present` / `partial` / `missing` / `unsupported`) rather than failing the parse. |
 | **Fixture gaps cap what is proven** | `tests/samples/manifest.json` tracks 66 samples with 7 recorded gaps, including `zen_package` (`missing`), `pak_container` (`missing`), `iostore_container` (`partial`), `sidecar_files` (`available`) and `curve_table` (`available`); `unversioned_properties` is `partial`. Untested paths are not guaranteed. |
-| **Output is versioned but not frozen** | `format_version: "2.0"` is emitted; the contract-stability freeze described in `docs/designs/2026-08-31-v2-contract-stability.md` in the main repository is not yet emitted. |
+| **Output contract is frozen** | `format_version: "4.0"` is emitted under the frozen contract `docs/designs/contract/package_document_v4.schema.json` (2026-09-28 v4 amendment); breaking changes bump major. |
 
 ### Not limitations, but commonly mistaken for them
 
 - **VarType decoding is implemented.** Blueprint `VarType` is decoded as
   `FEdGraphPinType` and appears as `semantic.variables[].type`
   (`pin_category`, `pin_subcategory`). There is no literal `VarType` key.
-- **Kismet decompilation is implemented** and wired into v2
+- **Kismet decompilation is implemented** and wired into the package-first
+  pipeline
   (`parsers/legacy_reader.py` → `kismet/decompile_bridge.py`), reported under
   coverage feature `blueprint.kismet`.
-- **There is no view or object-selection flag in the CLI.** `view`, `sections`,
-  `roles`, `classes`, `fields`, `offset` and `object_ids` are Python-side
-  parameters of `project_document()` / `parse_package_document()`.
+- **There is no view or object-selection output surface.** There is no `view`,
+  `sections`, `roles`, `classes`, `fields` or `offset` parameter anywhere;
+  `object_ids` and `depth` are inputs of `parse_package_document()` only, and
+  the public output is always the full document (`normal` / `debug`).
 
 ## Target Constraints
 

@@ -2,7 +2,10 @@
 
 > **Retired 2026-09-10 (Gate K).** C++ pseudocode generation is gone; function logic is published as expression summaries/trees in `semantic.functions[]` (K0). This page is historical.
 
-> **Status: target — NOT implemented.** `uasset_read` cannot generate C++ code
+> **Status: retired as a target — NOT implemented, and no longer a product
+> target.** The 2026-09-28 v4 amendment retired typed Blueprint C++ projection
+> (`cpp_declaration` / `cpp_migration`); C++ skeleton generation is not planned
+> work. `uasset_read` cannot generate C++ code
 > today. There is no `src/uasset_read/cpp_gen/` package, and
 > `extract_cpp_class_skeleton`, `format_cpp_header`, `format_cpp_class_json`,
 > `extract_cpp_constructor`, `CppClassIR`, `CppProperty`, `CppMethodIR`,
@@ -11,11 +14,11 @@
 > not copy an import block from this page — it will fail.
 
 The repository feature list is explicit about this: C++ skeleton generation is
-listed as *not implemented*.
+*retired* (not implemented and not a target).
 
 ## What is current: the decoded inputs
 
-Everything a future generator would consume is already produced by v2 at decode
+Everything a hypothetical future generator would consume is already produced at decode
 depth. This is **current** output, from
 `parsers/asset_types/handlers_impl.py` (`BlueprintFamilyHandler`) and
 `parsers/legacy_reader.py`:
@@ -38,7 +41,7 @@ doc = parse_package_document("BP_CombatCharacter.uasset", depth="decode")
 ```
 
 ```
-python -m uasset_read BP_CombatCharacter.uasset --depth decode
+python -m uasset_read BP_CombatCharacter.uasset
 ```
 
 No C++-style function text is emitted. At `depth=asset`, each function exposes

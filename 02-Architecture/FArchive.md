@@ -1,6 +1,6 @@
 # FArchive Binary Reader
 
-> **Status: current.** `archive.py` implements the binary reader that every parse path in v2 builds on. `FArchive` is one of only four public names: `uasset_read.__all__` == `['__version__', 'parse_package_document', 'ParseError', 'FArchive']`.
+> **Status: current.** `archive.py` implements the binary reader that every parse path in the current package-first pipeline builds on. `FArchive` is one of only four public names: `uasset_read.__all__` == `['__version__', 'parse_package_document', 'ParseError', 'FArchive']`.
 
 The module docstring describes it as a "binary reader mirroring UE's FArchive mode", supporting byte-order detection and swapping, mmap for large files, and boundary validation.
 
@@ -11,7 +11,7 @@ FArchive(path: str, tolerant: bool = False)   # archive.py:76
 ByteArchive(data: bytes | memoryview, tolerant: bool = False, name: str = "")  # :680
 ```
 
-`ByteArchive` is a subclass of `FArchive` reading from an in-memory buffer; v2 uses it for sliced payload reads. Context-manager protocol is supported (`__enter__`/`__exit__`, plus `close()` and a `__del__` that tolerates a partially-constructed instance).
+`ByteArchive` is a subclass of `FArchive` reading from an in-memory buffer; the parser uses it for sliced payload reads. Context-manager protocol is supported (`__enter__`/`__exit__`, plus `close()` and a `__del__` that tolerates a partially-constructed instance).
 
 `ArchiveLike` (`archive.py:27`) is the `Protocol` that all archive implementations satisfy: `read`, `seek`, `tell`, `close`, `total_size`, `set_byte_swapping`.
 
@@ -61,7 +61,7 @@ These names appear in older notes about this project and have **zero `def` match
 - **FString boundary protection** — `read_fstring()` captures `pos_before = self.tell()` and seeks back to the entry position on failure, so a bad string cannot cascade offset misalignment into subsequent fields. `MAX_FSTRING_LENGTH` is 10,000,000 (`constants.py:68`), with `get_max_reasonable()` supplying context-specific caps.
 - **FName recovery** — `_try_recover_fname()` (`archive.py:614`) attempts recovery from a shifted FName read, and `_contains_binary_data()` (`:660`) is the heuristic that rejects undecodable strings.
 - **Alignment padding** — `_is_likely_alignment_padding()` (`:366`) supports the padding-detection behaviour from issue #369.
-- **Region bounding** — `set_read_range()` is what the v2 reader uses to bound each export's serial region; see [[02-Architecture/Pipeline|Pipeline]].
+- **Region bounding** — `set_read_range()` is what the legacy reader uses to bound each export's serial region; see [[02-Architecture/Pipeline|Pipeline]].
 
 ## Dependencies
 

@@ -1,6 +1,6 @@
 # Exceptions
 
-**Status: current** (v2, `uasset_read 0.6.0-dev`).
+**Status: current** (`uasset_read 0.6.0-dev`, package-first).
 
 All core exception types live in one module:
 `src/uasset_read/exceptions.py` (in the main repository, 33 lines). Library code
@@ -96,7 +96,8 @@ swallow exceptions globally — the behaviour differs per layer:
   `TABLE_ROWS_TRUNCATED`, `STRING_TABLE_TRUNCATED`.
 - `ObjectStatus.parse` is declared `complete | partial | opaque | failed`
   (`models/object_model.py:31`); the legacy reader currently emits `complete` and
-  `partial` (asserted in `tests/test_core.py:1307`), so `opaque` / `failed` are
+  `partial` (exercised by the sample baseline in `tests/test_samples.py`), so
+  `opaque` / `failed` are
   reserved values on today's path.
 
 ## UFunction Failure Contract (#77)

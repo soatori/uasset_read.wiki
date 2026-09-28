@@ -1,8 +1,9 @@
 # Quick Start
 
-> **Status: current (`0.6.0-dev`, PackageDocument v2).** Every command and code
-> block on this page was run against the repository's own sample assets. If a
-> flag is not listed here or in [[06-Output/CLI|CLI]], it does not exist.
+> **Status: current (`0.6.0-dev`, package document `format_version: "4.0"`).**
+> Every command and code block on this page was run against the repository's own
+> sample assets. If a flag is not listed here or in [[06-Output/CLI|CLI]], it
+> does not exist.
 
 ## Installation
 
@@ -38,77 +39,70 @@ There is **no `run.py`** in this repository. The CLI entry point is
 # Confirm the install
 python -m uasset_read --version          # -> uasset_read 0.6.0-dev
 
-# Parse to stdout (default: depth=asset, view=semantic)
+# Parse one package to stdout (normal mode, always full decode)
 python -m uasset_read tests/samples/BP_CombatCharacter.uasset
 
-# Save to a file instead of stdout
+# Save to a file instead of stdout (compact JSON, sorted keys)
 python -m uasset_read tests/samples/BP_CombatCharacter.uasset --output out.json
 
-# Choose how deep to parse
-python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth package
-python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth object
-python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth asset
-python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth decode
-
-# Cap the response
-python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth object --limit 5
-python -m uasset_read tests/samples/BP_CombatCharacter.uasset --max-bytes 20000
+# Debug mode: normal + evidence block
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset --debug
 
 # Strictness (tolerant mode is the default; there is no --tolerant flag)
 python -m uasset_read tests/samples/BP_CombatCharacter.uasset --strict
 
-# List the package files discovered for an asset
-python -m uasset_read tests/samples/BP_CombatCharacter.uasset --list-package-files
-
-# Batch-parse every .uasset under a directory (uasset_read.batch report; --batch-format jsonl|json)
-python -m uasset_read --batch tests/samples
+# Mapping-driven unversioned fixtures
+python -m uasset_read tests/samples/BP_UnversionedTest.uasset --mappings path/to/types.usmap
 ```
 
-A default run emits one `uasset_read.package` document. For the sample above:
+A default run emits one `uasset_read.package` document (`format_version: "4.0"`,
+`mode: "normal"` — no `view`/`depth` keys). For the sample above:
 
 ```json
 {
   "format": "uasset_read.package",
-  "format_version": "2.0",
-  "view": "semantic",
-  "depth": "asset",
+  "format_version": "4.0",
+  "mode": "normal",
   "package": { "name": "/Game/Variant_Combat/Blueprints/BP_CombatCharacter", "layout": "legacy" },
   "objects": ["... 440 entries, every export preserved ..."]
 }
 ```
 
-The pagination and byte-budget flags report what they dropped, which is the
-honest way to read large packages:
-
-```text
---depth object --limit 5   -> objects: 5   truncation: {"total": 440, "offset": 0, "returned": 5, "truncated": 1}
---max-bytes 20000          -> objects: 9   truncation: {"reason": "max_bytes", "budget": 20000, "actual": 16202, "objects_dropped": 431}
-```
+There is no pagination or byte budget: the document is always the full package
+(one document per input package).
 
 ### Flags that do not exist
 
-These are **not** CLI options; the parser will reject them. Do not copy them
-from older documentation or from third-party uasset tools:
+These are **not** CLI options; the parser will reject them (argparse
+`unrecognized arguments`, exit 3). Do not copy them from older documentation or
+from third-party uasset tools:
 
 `--view`, `--object`, `--objects`, `--extract-payload`, `--hex-view`,
 `--full-parse`, `--json`, `--verbose`, `--export`, `--schema`,
+`--depth`, `--limit`, `--max-bytes`, `--batch`, `--batch-format`,
+`--list-package-files`,
 `--keep-latest`, `--max-total-bytes`, `--log-keep-latest`,
 `--log-max-total-mb`, and `--clean-logs`. File logging and cleanup were retired
 2026-09-10 (Gate L).
-View selection (`semantic` / `raw` / `debug`) and per-object selection exist
-only in the Python API, not in the CLI.
+View selection, depth selection, pagination and per-object selection do not
+exist as output surfaces at all (v4); parse depth and `object_ids` are Python
+API inputs to `parse_package_document`.
 
 ### Retired v1 flags
 
-`--legacy-json`, `--markdown`, `--list-formats` and `--diff` were
-removed with the v1 pipeline. They are rejected rather than silently ignored:
+`--legacy-json`, `--markdown`, `--list-formats` and `--diff` were removed with
+the v1 pipeline. They are rejected rather than silently ignored — but since the
+v4 CLI carries no custom rejection text, argparse reports them as unknown:
 
 ```text
 $ python -m uasset_read tests/samples/BP_CombatCharacter.uasset --legacy-json
-uasset_read: error: --legacy-json was removed together with the v1 pipeline; the v2 document output (--depth) is the only parse path
+usage: uasset_read [-h] [--version] [--debug] [-o FILE] [--mappings FILE]
+                   [--game NAME] [--strict]
+                   [file]
+uasset_read: error: unrecognized arguments: --legacy-json
 ```
 
-The CLI exits with status `2` on this, and also when the input file is missing
+The CLI exits with status `3` on this. Missing input files exit `2`
 (`Error: File not found: <path>`).
 
 ## Python API
@@ -126,7 +120,7 @@ print(doc.package.name)      # /Game/Variant_Combat/Blueprints/BP_CombatCharacte
 print(doc.package.layout)    # legacy
 print(len(doc.objects))      # 440 — every export is preserved
 print(doc.summary.object_count)
-print(doc.depth)             # asset
+print(doc.depth)             # decode (the default)
 
 print(len(doc.diagnostics))   # structured diagnostics, not just exit codes
 ```
@@ -137,22 +131,23 @@ JSON shape the CLI writes, project it:
 ```python
 from uasset_read.projection import project_document
 
-d = project_document(doc, view="semantic", depth="asset")
-print(d["format"])        # uasset_read.package
-print(len(d["objects"]))  # 440
+d = project_document(doc)                 # mode="normal"
+print(d["format"], d["format_version"], d["mode"])  # uasset_read.package 4.0 normal
+print(len(d["objects"]))                  # 440
+
+project_document(doc, mode="debug")       # adds the evidence block
 ```
 
-`project_document` is where the CLI-only concepts become available to Python:
-`view` (`semantic` / `raw` / `debug`), `sections`, `offset`, `limit`,
-`max_bytes`, plus `roles` / `classes` / `fields` filters.
+`project_document(document, *, mode=...)` is the sole envelope producer; there
+are no `view` / `sections` / `offset` / `limit` / `max_bytes` parameters.
 
 Only `file_path` is positional; everything else is keyword-only:
-`tolerant=True`, `mappings_path=None`, `game=None`, `depth="asset"`
+`tolerant=True`, `mappings_path=None`, `game=None`, `depth="decode"`
 (`package` / `object` / `asset` / `decode`), `object_ids=None`.
 
-Full blueprint decoding is opt-in via `depth="decode"`, and `object_ids` narrows
-the expensive work to the objects you actually care about. Object ids use the
-`export:<index>` form:
+Full blueprint decoding happens at the default `depth="decode"`; `object_ids`
+narrows the expensive work to the objects you actually care about. Object ids
+use the `export:<index>` form:
 
 ```python
 doc = parse_package_document(
@@ -205,8 +200,9 @@ Everything below is **target**, not current — see [[01-Getting-Started/Constra
 - Payload extraction is cooked-sidecar only: `extract_payload` reads
   `.uexp`/`.ubulk` when an export index resolves; otherwise it returns
   `code="PAYLOAD_EXTRACTION_DEFERRED"` with `available_ids=[]`.
-- No C++ skeleton generation (`cpp_gen/` does not exist) and no parent-asset
-  resolution.
+- No C++ skeleton generation (`cpp_gen/` does not exist; typed C++ projection
+  was retired by the v4 amendment) and no parent-asset resolution (retired,
+  Gate G).
 - Unversioned property support is partial and mapping-driven only.
 
 ## Related

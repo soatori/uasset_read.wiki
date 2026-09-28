@@ -1,7 +1,7 @@
 # Blueprint Parsing
 
 > **Status: current, but there is no `blueprint/` module.** Blueprint decoding
-> lives in the v2 layer: `parsers/asset_types/handlers_impl.py`
+> lives in the package-first layer: `parsers/asset_types/handlers_impl.py`
 > (`BlueprintFamilyHandler`), `serializers/blueprint_graph.py` and
 > `parsers/legacy_reader.py`. The module path
 > `blueprint/` and its documented functions were removed with the v1 pipeline;
@@ -33,7 +33,7 @@ doc = parse_package_document("BP_CombatCharacter.uasset", depth="decode")
 ```
 
 ```
-python -m uasset_read BP_CombatCharacter.uasset --depth decode
+python -m uasset_read BP_CombatCharacter.uasset
 ```
 
 ## `semantic` output
@@ -51,10 +51,10 @@ python -m uasset_read BP_CombatCharacter.uasset --depth decode
 | `functions` | Kismet function logic: `function_name`, `signature`, `bytecode_status`, K0 expression summary (`expression_count`, `expression_types`, `expressions_truncated`), plus full `expressions` at `depth=decode` | `kismet/decompile_bridge.py` — see [[04-Advanced-Features/Kismet|Kismet]] |
 
 **`VarType` typing and Kismet decompilation are implemented**, not planned.
-They are exercised by `tests/test_blueprint_decode.py in the main repository`.
+They are exercised by the sample contracts in `tests/test_samples.py` in the main repository.
 Do not move them onto any "not migrated" list.
 
-Verified output from the tracked fixture (`--depth decode`), which is what the
+Verified output from the tracked fixture at `depth="decode"`, which is what the
 row above means in practice — `BP_CombatCharacter.uasset` yields 29 variables,
 e.g.:
 

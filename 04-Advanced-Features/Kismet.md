@@ -1,16 +1,17 @@
 # Kismet Decompilation
 
-> **Status: current.** `kismet/` is implemented and is wired into the v2
-> package pipeline: `parsers/legacy_reader.py` imports
+> **Status: current.** `kismet/` is implemented and is wired into the
+> package-first pipeline: `parsers/legacy_reader.py` imports
 > `extract_kismet_decompiled` from `kismet/decompile_bridge.py`, and
 > `BlueprintFamilyHandler` surfaces the result as `semantic.functions`. It is
-> covered by `tests/test_blueprint_decode.py in the main repository`.
+> covered by the sample contracts in `tests/test_samples.py`.
 > Kismet decompilation is **not** a planned or unmigrated feature.
 
 `kismet/` is an internal package: it is not part of `uasset_read.__all__`
 (`__all__` is `__version__`, `parse_package_document`,
 `ParseError`, `FArchive`). Reach it through `parse_package_document(...,
-depth="decode")` or `python -m uasset_read file.uasset --depth decode`.
+depth="decode")` or `python -m uasset_read file.uasset` (the CLI always parses
+at `depth="decode"`).
 
 ## Module Structure
 
@@ -47,7 +48,7 @@ kismet/
 
 Removed from earlier versions of this page: `diagnostics.py`,
 `function_resolver.py`, `pipeline.py` and `semantic.py` **do not exist** in
-`kismet/`, and `decompile_bridge.py` (the actual v2 entry point) was missing
+`kismet/`, and `decompile_bridge.py` (the actual current entry point) was missing
 from the listing.
 
 ## API (internal, verified signatures)
@@ -103,7 +104,7 @@ or aborts the package parse.
 `infer_bytecode_confidence(bytecode_status)` maps those outcomes to
 `verified`, `no_script`, or `failed`.
 
-## How it reaches the v2 document
+## How it reaches the package document
 
 1. `parsers/legacy_reader.py` calls `extract_kismet_decompiled(...)` and keys each
    result to its owning graph export via `_resolve_graph_owner(...)`.

@@ -1,6 +1,6 @@
 # Property Parsers
 
-**Status: current** (v2, `uasset_read 0.6.0-dev`).
+**Status: current** (`uasset_read 0.6.0-dev`, package-first).
 
 `src/uasset_read/parsers/` (in the main repository) implements the tagged
 property stream reader: one dispatcher, 27 property type reader functions plus
@@ -117,8 +117,8 @@ The only v2 reader that drives these functions is the legacy package reader:
 per export at `:827` (only when `depth` is `object`, `asset` or `decode`, gated
 at `:660`), then `parsers/properties_v2.normalize_property_bag()` turns the returned
 `PropertyValue` list into `ObjectRecord.properties` at `:841`, which
-`projection.py` emits as the JSON `properties` bag plus
-`properties_summary`. The v2 semantic handlers (`parsers/asset_types/handlers_impl.py`) never touch
+`projection.py` emits as the full ordered JSON `properties` list in both
+modes. The semantic handlers (`parsers/asset_types/handlers_impl.py`) never touch
 the archive — they consume the already-parsed property bag.
 
 ## Unversioned Properties — Partial

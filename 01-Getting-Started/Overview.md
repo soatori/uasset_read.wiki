@@ -1,9 +1,11 @@
 # Project Overview
 
-> **Status: current (`0.6.0-dev`).** The package-first v2 architecture is the
+> **Status: current (`0.6.0-dev`).** The package-first architecture is the
 > implementation, not a proposal: it is the only parse path in the CLI, the
-> Python API and the agent tools. The v1 pipeline and Semantic JSON 1.x have
-> been deleted. The design that defined the move remains in
+> Python API and the agent tools, and the public output contract is the v4
+> package document (`format_version: "4.0"`, modes `normal`/`debug`). The v1
+> pipeline and Semantic JSON 1.x have been deleted. The design that defined the
+> move remains in
 > `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
 > repository.
 
@@ -19,8 +21,8 @@
 | Version | `0.6.0-dev` · Python 3.10+ · zero runtime dependencies |
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | Build system | src layout; entry point `python -m uasset_read` (there is no `run.py`) |
-| Source size | 69 Python files / 15,628 lines under `src/uasset_read/`, 4 top-level subpackages: `kismet`, `models`, `parsers`, `serializers` |
-| Output contract | `format: "uasset_read.package"`, `format_version: "2.0"` |
+| Source size | 72 Python files / 25,004 lines under `src/uasset_read/`, 5 top-level subpackages: `kismet`, `models`, `parsers`, `projections`, `serializers` |
+| Output contract | `format: "uasset_read.package"`, `format_version: "4.0"`, exactly `normal`/`debug` modes (frozen: `docs/designs/contract/package_document_v4.schema.json`) |
 | Asset handlers | 21 registered handler instances in `parsers/asset_types/handlers_impl.py` (only module under `asset_types/`) |
 | Containers | **loose files on the filesystem only** (`.pak` package path / Zen bodies target; `.utoc` TOC parse available via `iostore.read_toc`) |
 | Package layouts | `legacy` only; `zen` is target (no `FZenPackageSummary` support in `src/`) |
@@ -48,11 +50,11 @@
 - **Structured diagnostics** — every parse returns diagnostics with `severity`,
   `code`, `message`, `stage` and `effect`; the library does not crash on
   recoverable problems and does not configure process-global logging.
-- **Projection** — `view` (`semantic` / `raw` / `debug`) × `depth`
-  (`package` / `object` / `asset` / `decode`), with `offset` / `limit` /
-  `max_bytes` budgets that report what they dropped.
-- **Agent tools** — `inspect_package`, `list_objects`, `get_object`,
-  `list_dependencies`, `get_diagnostics`, `extract_payload` (cooked sidecars; see
+- **Projection** — `project_document(document, *, mode=...)` produces the sole
+  envelope: `normal` (default, decoded values + static semantics) or `debug`
+  (plus the seven-array evidence block). One full document per package; no
+  views, pagination or byte budgets.
+- **Agent tools** — `inspect_package`, `extract_payload` (cooked sidecars; see
   below).
 - **AnimBlueprint coverage** — `BlueprintFamilyHandler` extracts `state_machines`
   for the `anim_blueprint` kind; summary handlers cover BlendSpace / AnimComposite /
@@ -81,8 +83,8 @@ The public API is now `parse_package_document` plus `ParseError` and
 | IoStore | partial — `iostore.read_toc` parses `.utoc`; `.ucas` chunk extract and Zen package bodies are target |
 | Payload extraction | partial — cooked sidecars extract real bytes; Zen/`.ucas` and missing export index return `PAYLOAD_EXTRACTION_DEFERRED` |
 | Unversioned properties | partial — mapping-driven `.usmap` path in `parsers/property_parser.py` only; there is **no `SchemaProvider`** in `src/` at all, not even an interface |
-| C++ skeleton generation | not implemented — `cpp_gen/` does not exist |
-| Parent-asset resolution | not implemented |
+| C++ skeleton generation | retired — `cpp_gen/` does not exist, and typed C++ projection was retired by the 2026-09-28 v4 amendment |
+| Parent-asset resolution | retired (Gate G product decision, 2026-09-10) |
 
 ## Architecture Evolution
 
@@ -92,7 +94,7 @@ The public API is now `parse_package_document` plus `ParseError` and
 | 0.4.1 | ParseResult → IR Builder → PackageIR → Renderers → Output | historical |
 | 0.5.0 | Core/Extras layered architecture | historical |
 | 0.5.5 | Pipeline consolidation + UFunction reader | historical (pipeline itself since deleted) |
-| **0.6.0-dev** | **Package-first `PackageDocument` → projection → JSON** | **current** |
+| **0.6.0-dev** | **Package-first `PackageDocument` → projection → JSON** | **current** (v2/v3 envelopes superseded by the 2026-09-28 v4 contract) |
 
 ## Key Constraints
 

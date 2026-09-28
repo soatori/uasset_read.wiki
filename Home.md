@@ -2,12 +2,16 @@
 
 > Pure-Python parser for Unreal Engine `.uasset` / `.umap` packages — **v0.6.0-dev**.
 
-> **Status: this Wiki describes the current v2 implementation.** The
-> package-first refactor is *implemented*, not a proposal: one `PackageDocument`
-> per package, **every export stays addressable** in `objects[]`, and there is a
-> single output contract — `format: "uasset_read.package"`,
-> `format_version: "2.0"`. The v1 pipeline, the renderer system and Semantic
-> JSON 1.x are **deleted**. The design that defined the architecture is
+> **Status: this Wiki describes the current v4 output contract on the
+> package-first architecture.** The package-first refactor is *implemented*,
+> not a proposal: one `PackageDocument` per package, **every export stays
+> addressable** in `objects[]`, and there is a single output contract —
+> `format: "uasset_read.package"`, `format_version: "4.0"`, exactly two modes
+> (`normal` default, `debug` = evidence only), one full document per input
+> package (2026-09-28 v4 amendment; frozen contract
+> `docs/designs/contract/package_document_v4.schema.json`). The v1 pipeline,
+> the renderer system, Semantic JSON 1.x and the typed C++ projection are
+> **deleted**/**retired**. The design that defined the architecture is
 > `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
 > repository — it is authoritative for *target* shape only, never proof that
 > something is implemented.
@@ -25,17 +29,17 @@ Every page in this Wiki labels its claims as **current**, **target**,
 | CLI entry point | `python -m uasset_read` — **there is no `run.py`** |
 | Library entry point | `parse_package_document()` → `PackageDocument` |
 | Public surface | `uasset_read.__all__` == `['__version__', 'parse_package_document', 'ParseError', 'FArchive']` |
-| Output | one JSON envelope: `format: "uasset_read.package"`, `format_version: "2.0"` |
-| Package layouts | `legacy` only (`zen` is target) |
-| Sources | 69 Python files / 15,628 lines under `src/uasset_read/`; top-level subpackages `kismet`, `models`, `parsers`, `serializers` |
+| Output | one JSON envelope: `format: "uasset_read.package"`, `format_version: "4.0"`, modes `normal`/`debug` |
+| Package layouts | `legacy` only (`zen` is outside the product target) |
+| Sources | 72 Python files / 25,004 lines under `src/uasset_read/`; top-level subpackages `kismet`, `models`, `parsers`, `projections`, `serializers` |
 | Tests | `python -m pytest -q` over `tests/` — see [[07-Dev-Guide/Testing|Testing]] for current counts |
 
 ## Try it
 
 ```bash
 python -m uasset_read --version
-python -m uasset_read tests/samples/BP_CombatCharacter.uasset --depth package
-python -m uasset_read tests/samples/BP_CombatCharacter.uasset --output out.json
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset          # normal mode to stdout
+python -m uasset_read tests/samples/BP_CombatCharacter.uasset -o out.json --debug
 ```
 
 ```python
@@ -47,9 +51,9 @@ print(len(doc.objects))     # every export is preserved, not only bIsAsset ones
 ```
 
 `PackageDocument` is a data model with **no `to_dict()` method** — JSON comes
-from `projection.project_document()` (`src/uasset_read/projection.py`), which is
-also where `view` (`semantic` / `raw` / `debug`) and per-object selection become
-available. The CLI has 12 argparse options and **no** view switch; [[06-Output/CLI|CLI]] lists them verbatim and
+from `projection.project_document()` (`src/uasset_read/projection.py`, sole
+envelope producer, `mode="normal"` | `"debug"`). The CLI has 7 argparse options
+and **no** view/depth/limit switch; [[06-Output/CLI|CLI]] lists them verbatim and
 [[01-Getting-Started/Quick-Start|Quick-Start]] walks through both interfaces.
 
 ## Current capabilities
@@ -70,8 +74,7 @@ available. The CLI has 12 argparse options and **no** view switch; [[06-Output/C
   bytecode decompilation**. Both are implemented; they are not pending work.
 - **Structured diagnostics** — `severity` / `code` / `message` / `stage` /
   `effect` in the document rather than process-global logging or crashes.
-- **Agent tools** — `inspect_package`, `list_objects`, `get_object`,
-  `list_dependencies`, `get_diagnostics`, `extract_payload` (cooked sidecars;
+- **Agent tools** — `inspect_package`, `extract_payload` (cooked sidecars;
   see below).
 
 ## Superseded — deleted with the v1 pipeline
@@ -83,9 +86,10 @@ graph IR (`PackageIR`, `ExportIR`, `GraphIR`, `NodeIR`, `PinIR` — there is no
 `parse_single`, `parse_batch`, `diff_single`, `list_formats`,
 `build_semantic_ir`; and the retired CLI flags `--legacy-json`, `--markdown`,
 `--list-formats`, `--diff` (they are rejected, not silently
-ignored). `--batch` is **live again** in the v2 CLI (`uasset_read.batch`
-report). [[06-Output/Renderers|Renderers]] and [[04-Advanced-Features/Linker|Linker]] are kept as **historical** records of
-what was removed.
+ignored). `--batch`/`--batch-format` were **retired again** by the 2026-09-28
+v4 output amendment (the v4 CLI rejects them). [[06-Output/Renderers|Renderers]] and [[04-Advanced-Features/Linker|Linker]] are kept as **historical** records of
+what was removed. Typed Blueprint C++ projection (`cpp_declaration` /
+`cpp_migration`) is **retired** by the same v4 amendment.
 
 There is **no animation IR module** any more; AnimBlueprint state machines are extracted inline by `parsers/asset_types/handlers_impl.py`.
 
@@ -99,8 +103,8 @@ There is **no animation IR module** any more; AnimBlueprint state machines are e
 | Raw JSON / INI / LocRes / audio file parsers | target — not part of the package path |
 | Unversioned properties | partial — mapping-driven only; there is **no `SchemaProvider`** anywhere in `src/` |
 | External container payload extraction | **partial** — cooked `.uexp`/`.ubulk` sidecars work via BulkData mapping; Zen/`.ucas` and missing export index still return `PAYLOAD_EXTRACTION_DEFERRED` |
-| C++ skeleton generation | target — no `cpp_gen/` |
-| Parent-asset resolution | target — `super_ref` is reported, never resolved into another document |
+| C++ skeleton generation | retired — no `cpp_gen/`, and typed C++ projection was retired by the 2026-09-28 v4 amendment |
+| Parent-asset resolution | retired (Gate G product decision, 2026-09-10) — `super_ref` is reported, never resolved into another document |
 | Macro / execution-graph expansion | target — nodes are recognised, not expanded |
 | `.uasset` writer | out of scope for the read-only milestone — needs a separate approved design |
 
@@ -116,7 +120,7 @@ Full list, plus the fixture gaps that cap what is proven: [[01-Getting-Started/C
 **Architecture**
 - [[02-Architecture/Pipeline|Pipeline]] — the v2 package-first pipeline (current)
 - [[02-Architecture/FArchive|FArchive]] — binary reader layer (current)
-- [[02-Architecture/IR|IR]] — graph IR superseded; animation IR current
+- [[02-Architecture/IR|IR]] — graph/animation IR layers superseded; no IR modules remain
 
 **Core Modules**
 - [[03-Core-Modules/Parsers|Parsers]] — property stream parsing and asset-type readers
@@ -129,15 +133,15 @@ Full list, plus the fixture gaps that cap what is proven: [[01-Getting-Started/C
 - [[04-Advanced-Features/Graph|Graph]] — graph reading at `depth="decode"` (current)
 - [[04-Advanced-Features/Kismet|Kismet]] — bytecode decompilation and UFunction script reader (current)
 - [[04-Advanced-Features/Linker|Linker]] — v1 two-phase linker (**historical**, module deleted)
-- [[04-Advanced-Features/CPP-Generator|CPP-Generator]] — C++ skeleton generation (**target**, not implemented)
+- [[04-Advanced-Features/CPP-Generator|CPP-Generator]] — C++ skeleton generation (**retired/superseded**, not a target)
 
 **Container Systems** — all **target / unimplemented**, format background only
 - [[05-Container-Systems/PAK|PAK]] · [[05-Container-Systems/IoStore|IoStore]] · [[05-Container-Systems/Raw-Files|Raw-Files]]
 
 **Output**
-- [[06-Output/CLI|CLI]] — the live `--help` surface, 12 argparse options (current)
-- [[06-Output/Output-Format|Output-Format]] — `PackageDocument` v2 envelope (current)
-- [[06-Output/Formatters|Formatters]] — the projection layer in `projection.py` (current)
+- [[06-Output/CLI|CLI]] — the live `--help` surface, 7 argparse options (current)
+- [[06-Output/Output-Format|Output-Format]] — `uasset_read.package` `format_version: "4.0"` envelope, `normal`/`debug` (current)
+- [[06-Output/Projection|Projection]] — the projection layer in `projection.py` (current)
 - [[06-Output/Renderers|Renderers]] — v1 renderer system (**historical**, deleted)
 
 **Developer Guide**

@@ -1,6 +1,6 @@
 ## uasset_read v0.6.0-dev
 
-*package-first v2 · `python -m uasset_read`*
+*package-first · `format_version: "4.0"` · `python -m uasset_read`*
 
 ### Getting Started
 - [Overview](01-Getting-Started/Overview)
@@ -10,7 +10,7 @@
 ### Architecture
 - [Pipeline](02-Architecture/Pipeline)
 - [FArchive](02-Architecture/FArchive)
-- [IR](02-Architecture/IR) *(graph IR superseded)*
+- [IR](02-Architecture/IR) *(IR layers superseded)*
 
 ### Core Modules
 - [Parsers](03-Core-Modules/Parsers)
@@ -23,7 +23,7 @@
 - [Graph](04-Advanced-Features/Graph)
 - [Kismet](04-Advanced-Features/Kismet)
 - [Linker](04-Advanced-Features/Linker) *(historical)*
-- [CPP Generator](04-Advanced-Features/CPP-Generator) *(target)*
+- [CPP Generator](04-Advanced-Features/CPP-Generator) *(retired)*
 
 ### Container Systems *(target / unimplemented)*
 - [PAK](05-Container-Systems/PAK)
@@ -32,8 +32,8 @@
 
 ### Output
 - [CLI](06-Output/CLI)
-- [Output Format](06-Output/Output-Format)
-- [Formatters](06-Output/Formatters)
+- [Package Document](06-Output/Output-Format)
+- [Projection](06-Output/Projection)
 - [Renderers](06-Output/Renderers) *(historical)*
 
 ### Developer Guide

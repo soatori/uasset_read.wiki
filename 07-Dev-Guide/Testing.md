@@ -1,25 +1,26 @@
 ﻿# Testing Guide
 
-> **Status: current — v2 suite.** Architecture acceptance for v2 is defined in
+> **Status: current — sample-first suite.** Architecture acceptance is defined in
 > `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
 > repository. Source and collected tests override any count written on a wiki
 > page, including the ones below.
 
 ## Layout
 
-The suite is five root-level files plus fixtures. The subdirectory tree this
+The suite is **two root-level test modules** plus fixtures (enforced:
+`tests/test_size_baseline.py` asserts at most two tracked `test_*.py` files, and
+`tests/conftest.py` caps collection at 100 items). The subdirectory trees this
 page used to list (`tests/core/`, `tests/kismet/`, `tests/renderers/`,
-`tests/semantic/`, `tests/temp/`) **does not exist**, and `tests/contract/` and
-`tests/v2/` were deleted deliberately — do not re-add them as a duplicate
-suite.
+`tests/semantic/`, `tests/temp/`) **do not exist**, and `tests/contract/`,
+`tests/v2/`, `tests/test_core.py`, `tests/test_blueprint_decode.py` and
+`tests/test_blueprint_graph.py` were deleted deliberately with the 2026-09-28
+sample-first baseline — do not re-add them as a duplicate suite.
 
 | Path | Role |
 |------|------|
-| `tests/test_core.py` | **Strict contract layer.** Header states "exactly ten top-level `test_*` functions"; case bodies folded from the former `tests/contract/` layer are kept verbatim, and the original case name appears in the failure message |
-| `tests/test_samples.py` | Fixture-sample contracts (with `test_core.py`, the only permanent strict layer) |
-| `tests/test_blueprint_decode.py` | Blueprint deep decode: VarType (`FEdGraphPinType`) and `blueprint.kismet` coverage |
-| `tests/test_blueprint_graph.py` | Blueprint graph decoding (`serializers/blueprint_graph.py`) |
-| `tests/test_size_baseline.py` | Size ratchet guard, see [Size ratchet](#size-ratchet) |
+| `tests/test_samples.py` | Sample-first behavior baseline: manifest closure, real-sample parse/golden/capability checks, quality baseline gates, container & sidecar aggregates, v4 normal/debug parity |
+| `tests/test_size_baseline.py` | Size ratchet guard (src/docs/tests line ceilings + test-module count limit), see [Size ratchet](#size-ratchet) |
+| `tests/conftest.py` | collection-budget hook only (≤ 100 items); no fixtures |
 | `tests/samples/` | `.uasset` sample files + `manifest.json` (no Python test code) |
 | `tests/size-baseline.json` | Ratchet ceilings for the guard above |
 
@@ -27,13 +28,12 @@ suite.
 
 ```bash
 python -m pytest -q                  # whole suite (testpaths = tests)
-python -m pytest tests/test_core.py -v
 python -m pytest tests/test_samples.py -v
 python -m ruff check src tests       # configured linter (line-length 120, py310)
 ```
 
 Both pytest commands and the ruff command were verified against this checkout;
-at the time of writing the suite collects **113 tests** and `ruff check src
+at the time of writing the suite collects **98 tests** and `ruff check src
 tests` reports all checks passed. Test counts drift, so treat that number as a
 snapshot, not an assertion.
 

@@ -62,7 +62,7 @@ forbidden prefixes, which include `wiki/`, `temp/`, `scripts/`,
 
 ```bash
 python -m pytest -q                  # suite (pytest.ini sets testpaths = tests)
-python -m pytest tests/test_core.py -v
+python -m pytest tests/test_samples.py -v
 python -m ruff check src tests       # configured linter
 PYTHONPATH=src python -m uasset_read --help
 ```
@@ -76,11 +76,14 @@ pytest markers exist, so `-m` selection is not a supported workflow — see
 
 ## Test Infrastructure
 
-The strict contract layer is `tests/test_core.py` and `tests/test_samples.py`.
-`tests/contract/` and `tests/v2/` were removed and must not be reinstated as a
-parallel suite; the `tests/core/`, `tests/kismet/`, `tests/renderers/` and
+The test baseline is the two-module sample-first suite: `tests/test_samples.py`
+and `tests/test_size_baseline.py` (enforced by the size baseline's module-count
+limit). `tests/contract/`, `tests/v2/`, `tests/test_core.py`,
+`tests/test_blueprint_decode.py` and `tests/test_blueprint_graph.py` were removed
+and must not be reinstated as a parallel suite; the `tests/core/`,
+`tests/kismet/`, `tests/renderers/` and
 `tests/semantic/` directories this page previously listed never existed in the
-v2 layout. Issue-specific regressions belong in the existing root test files
+current layout. Issue-specific regressions belong in the existing root test files
 unless a new permanent file is justified.
 
 - Do not encode exact test-file counts as a permanent rule.
