@@ -85,7 +85,7 @@ trips `test_docs_tree_within_baseline`.
 
 ## Fixtures and known gaps
 
-`tests/samples/manifest.json` currently records **66 samples**, **3 golden
+`tests/samples/manifest.json` currently records **67 samples**, **3 golden
 files**, and **7 fixture gaps**. Gating state per gap (kept in step by
 `test_fixture_gap_statuses_pin_the_capability_boundary`):
 
