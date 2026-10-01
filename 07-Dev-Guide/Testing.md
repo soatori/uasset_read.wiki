@@ -74,14 +74,14 @@ Consequences worth knowing:
 `tests/test_size_baseline.py` compares tracked files (`git ls-files -z`, so
 non-ASCII paths are not silently dropped) against `tests/size-baseline.json`,
 which carries a `min_files` floor and a `max_lines` ceiling per area
-(`src_python`, `tests_python`, `docs_markdown`) plus a `wheel_bytes` ceiling.
+(`src_python`, `tests_python`) plus a `wheel_bytes` ceiling.
 
 Both directions fail: exceeding `max_lines`, or falling below `min_files`. The
 baseline note is explicit that ceilings are raised only as a deliberate,
 reviewable diff when growth is intended, and **tightened after a deletion
-wave**. So when you intentionally delete documentation or modules, update
-`tests/size-baseline.json` in the same change; otherwise a docs-cleanup commit
-trips `test_docs_tree_within_baseline`.
+wave**. So when you intentionally delete modules, tighten
+`tests/size-baseline.json` in the same change. The docs area was retired when
+`docs/` became an independent repository — docs are not ratcheted here.
 
 ## Fixtures and known gaps
 

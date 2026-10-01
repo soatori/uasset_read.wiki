@@ -17,7 +17,7 @@ PackageDocument                      models/document.py
     └── properties / properties_summary
 ```
 
-`ObjectRecord` is the model class; its wire shape is the schema def `ObjectEntry` in `docs/designs/contract/package_document_v2.schema.json` in the main repository. Verified field lists:
+`ObjectRecord` is the model class; its wire shape is the schema def `ObjectEntry` in `tests/package_document_v4.schema.json` in the main repository. Verified field lists:
 
 - `ObjectRecord`: `id, table_index, name, class_name, class_ref, outer_ref, super_ref, template_ref, flags, roles, serial_region, status, properties, semantic, coverage`
 - `PackageDocument`: `source, package, objects, relations, dependencies, diagnostics, summary, payloads, depth` (plus optional `package_trailer` / `data_resource_map`)

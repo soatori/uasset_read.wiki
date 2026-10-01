@@ -88,9 +88,10 @@ unless a new permanent file is justified.
 
 - Do not encode exact test-file counts as a permanent rule.
 - `tests/test_size_baseline.py` ratchets tracked file counts and line totals
-  for `src/`, `tests/` and `docs/` against `tests/size-baseline.json`; both
+  for `src/` and `tests/` against `tests/size-baseline.json`; both
   growth past a ceiling and deletion below a floor fail. When you deliberately
-  delete documentation or modules, tighten that JSON in the same change.
+  delete modules, tighten that JSON in the same change. (`docs/` is an
+  independent repository and is not ratcheted here.)
 - Modify benchmark tests only after user confirmation, and do not swallow
   broad exceptions in aggregate tests.
 

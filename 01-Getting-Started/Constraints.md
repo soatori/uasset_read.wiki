@@ -2,8 +2,9 @@
 
 > **Status: current (`0.6.0-dev`) limitations, separated from target
 > constraints.** The design that set the target architecture is
-> `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
-> repository.
+> `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the
+> independent docs repository (nested at `docs/`, not tracked by the main
+> repository).
 
 ## Current Limitations
 
@@ -21,7 +22,7 @@ These describe what `0.6.0-dev` actually does today.
 | **No parent-asset resolution** | Parent chains are not followed; `super_ref` is reported, not resolved into another package's document. |
 | **Handler coverage is explicit, not implied** | Unhandled classes surface through `coverage[].status` (`present` / `partial` / `missing` / `unsupported`) rather than failing the parse. |
 | **Fixture gaps cap what is proven** | `tests/samples/manifest.json` tracks 67 samples with 7 recorded gaps, including `zen_package` (`missing`), `pak_container` (`missing`), `iostore_container` (`partial`), `sidecar_files` (`available`) and `curve_table` (`available`); `unversioned_properties` is `partial`. Untested paths are not guaranteed. |
-| **Output contract is frozen** | `format_version: "4.0"` is emitted under the frozen contract `docs/designs/contract/package_document_v4.schema.json` (2026-09-28 v4 amendment); breaking changes bump major. |
+| **Output contract is frozen** | `format_version: "4.0"` is emitted under the frozen contract `tests/package_document_v4.schema.json` in the main repository (2026-09-28 v4 amendment); breaking changes bump major. |
 
 ### Not limitations, but commonly mistaken for them
 
@@ -66,11 +67,10 @@ a tracked path matches a forbidden pattern. Allowed on `master`:
 - `README.md`, `README.zh-CN.md`, `CLAUDE.md`, `LICENSE`
 - `pytest.ini`, `tests/`
 - `.claude/rules/`
-- `docs/formats/`, `docs/designs/`, `docs/reference/`
 
-Forbidden (these must not be committed to `master`): `wiki/`, `docs/guides/`,
-`docs/superpowers/`, `docs/reports/`, `scripts/`, `temp/`,
-`.claude/workflows/`, `.claude/agents/`, `docs/mcp-config/`.
+Forbidden (these must not be committed to `master`): `wiki/`, `docs/`,
+`scripts/`, `temp/`, `.claude/workflows/`, `.claude/agents/`. (`docs/` is an
+independent repository; CI forbids `^docs/` on `master`.)
 
 Note what is **not** in the allowed list any more: there is no `run.py`, and
 `docs/plans/` is not permitted on `master`.

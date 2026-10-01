@@ -18,7 +18,7 @@ pagination, and no byte budget** on the public output surface.
 
 The contract lives beside the source in the main repository:
 
-- `docs/designs/contract/package_document_v4.schema.json` — the frozen JSON
+- `tests/package_document_v4.schema.json` (main repository) — the frozen JSON
   Schema (Draft 2020-12, title `PackageDocument v4`, `additionalProperties: false`)
 - `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` — the
   authoritative target architecture; its 2026-09-28 v4 output amendment defines

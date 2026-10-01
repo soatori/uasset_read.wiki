@@ -107,7 +107,7 @@ When a document is projected to JSON (`src/uasset_read/projection.py`):
   `payloads`, `sidecars`, `diagnostics`
 - Optional top-level key: `debug` (debug mode only)
 
-Machine-readable contract: `docs/designs/contract/package_document_v4.schema.json`
+Machine-readable contract: `tests/package_document_v4.schema.json` (main repository)
 in the main repository (frozen 2026-09-28; the v2/v3 contract files were
 deleted at the v4 freeze).
 
