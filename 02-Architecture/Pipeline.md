@@ -97,7 +97,7 @@ Blueprint decode depth is real and current: graph/node/pin decode, declaration, 
 | Package reader | `parsers/legacy_reader.py` | Legacy binary reader, document assembly |
 | Object model | `models/object_model.py` | `ObjectRecord`, `ObjectStatus`, `CoverageEntry`, `Region`, `Relation`, `Dependency`, `ObjectRef` |
 | Document model | `models/document.py` | `PackageDocument`, `PackageInfo`, `Summary` |
-| Binary reading | `archive.py` | `FArchive`, `ByteArchive`, `ArchiveLike`, `Source`/`FileSource`/`MemorySource`/`SliceReader`, `SourceInfo` |
+| Binary reading | `archive.py` + `sources.py` | `FArchive`, `ByteArchive`, `ArchiveLike`, `SourceInfo`; `ByteSource` (Protocol), `FileSource`, `CompositeSource` |
 | Package bundling | `package.py` | `PackageBundle`, `PackageArchive`, `FileSystemPackageProvider` |
 | Version management | `versioning.py` | `VersionContext`, `EngineVersion`, `MappingInfo` |
 | Serializers | `serializers/` | summary, name/import/export maps, `read_property_tag` |

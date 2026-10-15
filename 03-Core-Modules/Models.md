@@ -97,7 +97,8 @@ AnimLayerInterface have summary handlers in the same module.
 | `models/object_model.py` | `ObjectRecord`, `ObjectStatus`, `CoverageEntry`, `ObjectRef`, `Region`, `Relation`, `Dependency`, `ROLES_ASSET` / `ROLES_GENERATED_CLASS` / `ROLES_CDO` |
 | `models/diagnostics.py` | `Diagnostic`, `StructuredDiagnostic` |
 | `models/payloads.py` | `PayloadDescriptor`, `extract_payload_bytes()` |
-| `archive.py` | `Source` (Protocol), `SourceInfo`, `FileSource`, `MemorySource`, `SliceReader` |
+| `archive.py` | `SourceInfo` |
+| `sources.py` | `ByteSource` (Protocol), `FileSource`, `CompositeSource` |
 | `parsers/properties_v2.py` | `normalize_property_bag()` — value-model projection |
 | `package.py` | `PackageArchive`, `PackageBundle`, `FileSystemPackageProvider` — package + sidecar discovery (top-level module) |
 

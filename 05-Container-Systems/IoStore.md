@@ -11,8 +11,8 @@
 |-------|--------|----------|
 | IoStore package body extract | **target** | `src/uasset_read/iostore.py` can parse `.utoc` directory indexes (`read_toc`); `.ucas` chunk extract and Zen package bodies are not implemented |
 | IoStore sample | **partial** | `tests/samples/manifest.json` fixture gap `iostore_container` → `status: "partial"`: the tracked `.utoc` files cover TOC parsing and directory-index listing, but the 259 MB `MyProject-Windows.ucas` is gitignored and no `.ucas` chunk body is decoded |
-| Zen package sample | **missing** | Gap `zen_package` → `status: "missing"`: every sample in the manifest uses the legacy `FPackageFileSummary` layout. It is `needed_for`: "Phase 5 (Zen & Container Streaming) — ZenPackageReader implementation" |
-| `ZenPackageReader` | **target** | No such class in `src/`; the only package reader is `LegacyPackageReader` (`parsers/legacy_reader.py`). `iostore.read_toc` exists for TOC-only inspection |
+| Zen package sample | **not required** | Gap `zen_package` → `status: "not_required"` (2026-09-27 product decision): full IoStore package-body decoding is outside the product target; only the truthful format-boundary regression is retained |
+| `ZenPackageReader` | **out of product scope** | No such class in `src/` (the boundary module was removed 2026-10-15); the only package reader is `LegacyPackageReader` (`parsers/legacy_reader.py`). `iostore.read_toc` exists for TOC-only inspection |
 | `source.kind = "iostore"` | **reserved literal** | Schema allows `loose \| pak \| iostore \| memory`; `_build_source_info()` in `src/uasset_read/parsers/legacy_reader.py` hard-codes `"loose"` |
 | `package.layout = "zen"` | **reserved literal** | Schema allows `legacy \| zen`; the only reader passes `package_layout="legacy"`, so `zen` is never produced |
 | `payloads[].source_region = "ucas"` | **unreachable** | Schema allows `main \| uexp \| ubulk \| uptnl \| ucas`; Zen/`.ucas` extraction is deferred so that region never appears |
@@ -110,10 +110,11 @@ repository:
 - IoStore is meant to appear as a `Source` implementation (the design names a planned
   `IoStoreChunkSource`) so that the package layer keeps converging on one object model
   regardless of where the bytes came from. **Not present in `src/` today.**
-- The same phase delivers `ZenPackageReader` — the reader for the
+- Zen package-body decoding is **outside the product target** (2026-09-27 product
+  decision). The design had planned a `ZenPackageReader` for the
   `FZenPackageSummary`/`FZenPackageHeader` layout carried by the `ExportBundleData`
-  chunk — building the same shared tables model as `LegacyPackageReader`. No Zen
-  reader, and no `FZenPackageSummary` parsing, exists in `src/` today.
+  chunk, building the same shared tables model as `LegacyPackageReader`; no such class
+  exists in `src/` and none is planned.
 - Phase 5 deliverables also include compression/encryption **capability reporting** and
   package-trailer / external-payload routing.
 - Phase 5 exit condition: a real `.utoc`/`.ucas` fixture can list package objects, and

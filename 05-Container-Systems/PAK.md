@@ -114,8 +114,8 @@ in the main repository:
 
 - Containers enter the architecture as `Source` implementations, never as new document
   types. The design lists a planned `PakEntrySource`; **it is not present in `src/`
-  today** — only `FileSource`, `MemorySource` and the bounded `SliceReader` exist, in
-  `src/uasset_read/package.py`.
+  today** — only `ByteSource` (Protocol), `FileSource` and `CompositeSource` exist, in
+  `src/uasset_read/sources.py`.
 - Pak decryption and decompression belong to the Source layer and must not leak into
   the package reader, which only ever calls `read_at(offset, size)`.
 - Phase 5 (Zen & Container Streaming) is the delivery phase for container streaming.
