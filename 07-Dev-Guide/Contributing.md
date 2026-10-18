@@ -76,9 +76,9 @@ pytest markers exist, so `-m` selection is not a supported workflow — see
 
 ## Test Infrastructure
 
-The test baseline is the two-module sample-first suite: `tests/test_samples.py`
-and `tests/test_size_baseline.py` (enforced by the size baseline's module-count
-limit). `tests/contract/`, `tests/v2/`, `tests/test_core.py`,
+The test baseline is the three-module sample-first suite: `tests/test_samples.py`,
+`tests/test_size_baseline.py`, and `tests/test_version_context.py` (enforced by
+the size baseline's three-module limit). `tests/contract/`, `tests/v2/`, `tests/test_core.py`,
 `tests/test_blueprint_decode.py` and `tests/test_blueprint_graph.py` were removed
 and must not be reinstated as a parallel suite; the `tests/core/`,
 `tests/kismet/`, `tests/renderers/` and

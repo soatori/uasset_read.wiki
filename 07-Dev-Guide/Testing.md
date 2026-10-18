@@ -7,9 +7,9 @@
 
 ## Layout
 
-The suite is **two root-level test modules** plus fixtures (enforced:
-`tests/test_size_baseline.py` asserts at most two tracked `test_*.py` files, and
-`tests/conftest.py` caps collection at 100 items). The subdirectory trees this
+The suite is **three root-level test modules** plus fixtures (enforced:
+`tests/test_size_baseline.py` asserts at most three tracked `test_*.py` files, and
+`tests/conftest.py` caps collection at 111 items). The subdirectory trees this
 page used to list (`tests/core/`, `tests/kismet/`, `tests/renderers/`,
 `tests/semantic/`, `tests/temp/`) **do not exist**, and `tests/contract/`,
 `tests/v2/`, `tests/test_core.py`, `tests/test_blueprint_decode.py` and
@@ -19,8 +19,9 @@ sample-first baseline — do not re-add them as a duplicate suite.
 | Path | Role |
 |------|------|
 | `tests/test_samples.py` | Sample-first behavior baseline: manifest closure, real-sample parse/golden/capability checks, quality baseline gates, container & sidecar aggregates, v4 normal/debug parity |
-| `tests/test_size_baseline.py` | Size ratchet guard (src/docs/tests line ceilings + test-module count limit), see [Size ratchet](#size-ratchet) |
-| `tests/conftest.py` | collection-budget hook only (≤ 100 items); no fixtures |
+| `tests/test_size_baseline.py` | Size ratchet guard (src/tests line ceilings + test-module count limit), see [Size ratchet](#size-ratchet) |
+| `tests/test_version_context.py` | VersionContext binding-contract tests required by G1 §5 |
+| `tests/conftest.py` | collection-budget hook only (≤ 111 items); no fixtures |
 | `tests/samples/` | `.uasset` sample files + `manifest.json` (no Python test code) |
 | `tests/size-baseline.json` | Ratchet ceilings for the guard above |
 
@@ -32,10 +33,10 @@ python -m pytest tests/test_samples.py -v
 python -m ruff check src tests       # configured linter (line-length 120, py310)
 ```
 
-Both pytest commands and the ruff command were verified against this checkout;
-at the time of writing the suite collects **98 tests** and `ruff check src
-tests` reports all checks passed. Test counts drift, so treat that number as a
-snapshot, not an assertion.
+The collection budget is **111 items** and is enforced during pytest collection.
+Verified 2026-10-18 on Windows + Python 3.14.7: `python -m pytest -q` passed all
+111 items, and both `python -m ruff check src tests` and
+`python -m pyright src/uasset_read` passed. Re-run these commands after changes.
 
 To run the CLI module directly you need the source root on the path, because
 the package is not installed and lives under `src/`:
@@ -85,19 +86,25 @@ wave**. So when you intentionally delete modules, tighten
 
 ## Fixtures and known gaps
 
-`tests/samples/manifest.json` currently records **67 samples**, **3 golden
-files**, and **7 fixture gaps**. Gating state per gap (kept in step by
+`tests/samples/manifest.json` currently records **67 samples**, **8 golden
+files**, and **13 fixture gaps**. Gating state per gap (kept in step by
 `test_fixture_gap_statuses_pin_the_capability_boundary`):
 
 | Gap | Status | Blocks |
 |-----|--------|--------|
-| `zen_package` | missing | Zen reader (`PackageInfo.layout` can only be `legacy` today) |
-| `iostore_container` | partial | `.ucas` chunk extraction / Zen bodies (TOC + directory index only) |
-| `pak_container` | missing | container streaming (the tracked `.pak` is an IoStore-wrapper negative case) |
+| `ue4_graph_nodes` | missing | UE4 node-bearing Blueprint coverage; does not block UE5 acceptance |
+| `zen_package` | not_required | No active product target; truthful boundary regression only |
+| `iostore_container` | not_required | No active product target; TOC metadata only |
 | `sidecar_files` | available | — (covered) |
-| `unversioned_properties` | partial | cooked/Zen unversioned path (editor-saved + `.usmap` only) |
-| `curve_table` | available | — (covered) |
+| `unversioned_properties` | not_required | Editor `.usmap` path remains covered; cooked/Zen unversioned is excluded |
+| `pak_container` | available | `PakEntrySource` extraction remains unsupported |
 | `no_b_is_asset_package` | covered | — (covered by `uasset_rs_UE410_SimpleRefsSoftRef.uasset`) |
+| `curve_table` | available | — (covered) |
+| `skeletal_mesh` | missing | SkeletalMesh real-sample capability assertion |
+| `anim_composite` | missing | AnimComposite handler capability assertion |
+| `anim_layer_interface` | missing | AnimLayerInterface handler capability assertion |
+| `material_function` | missing | MaterialFunction handler capability assertion |
+| `material_parameter_collection` | missing | MaterialParameterCollection handler capability assertion |
 
 Do not write a test that asserts behavior for a missing fixture, and do not
 invent a sample filename: name only files present in the manifest.
