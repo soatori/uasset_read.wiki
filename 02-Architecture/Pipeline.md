@@ -87,7 +87,7 @@ Blueprint decode depth is real and current: graph/node/pin decode, declaration, 
 
 ### Property stage scale
 
-`parsers/property_types.py` defines **27** `parse_*_property` readers plus 11 alias bindings (38 named callables), dispatched from `parse_property_value()` (`parsers/property_parser.py:546`). Unversioned properties are **not** implemented: there is no `SchemaProvider` anywhere in `src/`; only a partial mapping-driven `.usmap` path exists in `parsers/property_parser.py`, reachable via `mappings_path`/`--mappings`.
+`parsers/property_parser.py` defines **26** `parse_*_property` readers covering all 43 property type names (type strings map directly onto base readers — no separate alias callables), dispatched from `parse_property_value()` (`parsers/property_parser.py:284`). Unversioned properties are **not** implemented: there is no `SchemaProvider` anywhere in `src/`; only a partial mapping-driven `.usmap` path exists in `parsers/property_parser.py`, reachable via `mappings_path`/`--mappings`.
 
 ## Module responsibilities (current)
 
@@ -101,7 +101,7 @@ Blueprint decode depth is real and current: graph/node/pin decode, declaration, 
 | Package bundling | `package.py` | `PackageBundle`, `PackageArchive`, `FileSystemPackageProvider` |
 | Version management | `versioning.py` | `VersionContext`, `EngineVersion`, `MappingInfo` |
 | Serializers | `serializers/` | summary, name/import/export maps, `read_property_tag` |
-| Property parsing | `parsers/property_parser.py`, `parsers/property_types.py` | tagged property values |
+| Property parsing | `parsers/property_parser.py` | tagged property values |
 | Semantic handlers | `parsers/asset_types/handlers_impl.py` | per-class semantic decoration + coverage |
 | Blueprint graph | `serializers/blueprint_graph.py` + `graph*.py` | graph/node/pin decode support |
 | Kismet | `kismet/` | bytecode extraction, decompilation, `decompile_bridge.py` |

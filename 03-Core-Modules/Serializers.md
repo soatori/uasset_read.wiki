@@ -15,7 +15,7 @@ serializers/
 ├── package_summary.py     # FPackageFileSummary header, name table, DependsMap, preload deps
 ├── object_resources.py    # FPackageIndex, import/export maps, class-name helpers
 ├── property_tags.py       # FPropertyTag reader (UE5 >= 1012 and legacy) + bounded value reader
-├── graph.py               # UEdGraph container reader
+├── ue_graph.py            # UEdGraph container reader
 ├── graph_node.py          # UEdGraphNode + K2Node variant readers
 ├── graph_pin.py           # UEdGraphPin + FEdGraphPinType readers
 └── graph_helpers.py       # Shared FText/FString readers and reference validation
@@ -71,20 +71,19 @@ rejected, and reads or seeks past the current export bound raise
 Current, and reached only from the v2 decode pass: `parsers/legacy_reader.py`
 calls `_attach_blueprint_graph_extras()` only when `depth == "decode"` and the
 package is **not** cooked (`PKG_Cooked` clear); it then runs
-`serializers/blueprint_graph.read_blueprint_graphs()`, which drives `serializers/graph.py`
+`serializers/blueprint_graph.read_blueprint_graphs()`, which drives `serializers/ue_graph.py`
 and converts the result into JSON-safe dicts, capped by
 `MAX_GRAPHS_PER_PACKAGE`, `MAX_NODES_PER_GRAPH_OUTPUT` and
 `MAX_PINS_PER_NODE_OUTPUT`.
 
 | Function | Location | Description |
 |----------|----------|-------------|
-| `read_ue_graph(...)` | `graph.py:80` | Read a `UEdGraph`; Schema/Nodes/GraphGuid come from the pre-parsed property stream |
-| `read_ue_graph_node(...)` | `graph_node.py:971` | Read a `UEdGraphNode` with pins and script-serialization block |
+| `read_ue_graph(...)` | `ue_graph.py:31` | Read a `UEdGraph`; Schema/Nodes/GraphGuid come from the pre-parsed property stream |
+| `read_ue_graph_node(...)` | `graph_node.py:435` | Read a `UEdGraphNode` with pins and script-serialization block, then dispatch `node_data` by the node export `class_name` (`AnimGraphNode_`/`AnimState` prefix → full-context reader, otherwise tag-derived allow-list projection) returning a populated `UEdGraphNode` |
 | `read_ue_graph_pin(...)` | `graph_pin.py:559` | Read a `UEdGraphPin` |
 | `read_pin_reference(...)` / `read_pin_array(...)` | `graph_pin.py:122`, `:159` | Pin reference reads and reference-array reads with count recovery |
 | `read_ed_graph_pin_type(...)` | `graph_pin.py:44` | Read `FEdGraphPinType`; also reused by `parsers/asset_types/niagara_node.py` |
 | `read_fmember_reference(...)` | `graph_node.py:43` | Read `FMemberReference` |
-| `create_node_from_archive(...)` | `graph_node.py:470` | Factory dispatch on the node export `class_name` (exact match, then `AnimGraphNode_` / `AnimState` prefix, then raw-property fallback) returning a populated `UEdGraphNode` |
 | `read_k2node_call_function` / `read_k2node_event` / `read_k2node_knot` / `read_edgraph_node_comment` / `read_k2node_enhanced_input` / `read_k2node_functionentry` | `graph_node.py:74`, `:103`, `:150`, `:155`, `:199`, `:237` | Per-node-class payload readers returning dicts (`_read_anim_graph_node` covers AnimGraph nodes) |
 
 ## Graph Helper Functions
@@ -93,7 +92,7 @@ and converts the result into JSON-safe dicts, capped by
 |----------|----------|-------------|
 | `read_ftext_fstring(archive)` | `graph_helpers.py:162` | Shared `FText` internal `FString` decode; raises `ParseError` on an abnormal length instead of silently misaligning |
 | `read_ftext(archive, tolerant=True)` | `graph_helpers.py:285` | Plain `FText` string read; the external `FText` consumer is `parsers/asset_types/niagara_node.py` |
-| `read_ftext_with_history(archive, history_type, tolerant=True, dev_notes=False)` | `graph_helpers.py:208` | `FText` history decode; returns `(value, consumed_bytes)`. Called from `read_ftext()` and `_read_ftext_value()` inside this module — `TextProperty` builds `TextValue` separately in `parsers/property_types._read_ftext_base()` |
+| `read_ftext_with_history(archive, history_type, tolerant=True, dev_notes=False)` | `graph_helpers.py:208` | `FText` history decode; returns `(value, consumed_bytes)`. Called from `read_ftext()` and `_read_ftext_value()` inside this module — `TextProperty` builds `TextValue` separately in `parsers/property_parser._read_ftext_base()` |
 | `ftext_dev_notes_enabled(summary)` | `graph_helpers.py:187` | Editor-only `FText Base` DevNotes gate (`TextHistory.cpp:915-937`) |
 | `validate_pin_reference_at(...)` | `graph_helpers.py:311` | Pin reference index validation |
 

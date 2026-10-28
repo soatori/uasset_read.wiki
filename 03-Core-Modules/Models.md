@@ -30,9 +30,9 @@ Current. Each class mirrors a UE type (per D-01: UE source naming is kept).
 | `UEdGraph` | Graph container: `graph_name`, `graph_class`, `schema`, `nodes`, `subgraphs` |
 | `FMemberReference` | `member_parent`, `member_name`, `member_guid`, `b_self_context` |
 
-Consumers: `serializers/graph.py`, `serializers/graph_node.py`,
+Consumers: `serializers/ue_graph.py`, `serializers/graph_node.py`,
 `serializers/graph_pin.py` (construction) and
-`parsers/property_types.py` (`FEdGraphPinType`).
+`parsers/property_parser.py` (`FEdGraphPinType`).
 
 ## Property Models — `models/properties.py`
 

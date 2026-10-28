@@ -30,7 +30,7 @@ BaseException
 |-------|------|-----------|-------|
 | `UAssetError` | `Exception` | never raised directly in `src/` | Catch-all base for the library hierarchy |
 | `VersionError` | `UAssetError` | `serializers/package_summary.py:315` (big-endian `PACKAGE_FILE_TAG_SWAPPED` magic — explicitly unsupported, no swap reader), `:320`, `:325`, `:343` | Invalid package tag, bad legacy version, unsupported UE5 version |
-| `ParseError` | `UAssetError` | `archive.py` (bad offsets/sizes, unreadable names), `package.py:179` (missing sidecar), `serializers/graph_helpers.py` (invalid `FText` FString length), `parsers/property_types.py`, `kismet/archive.py`, `kismet/bytecode_extractor.py` | `ParseError(message)` — single positional argument since the 2026-09 cleanup; `str(exc)` is the message |
+| `ParseError` | `UAssetError` | `archive.py` (bad offsets/sizes, unreadable names), `package.py:179` (missing sidecar), `serializers/graph_helpers.py` (invalid `FText` FString length), `parsers/property_parser.py`, `kismet/archive.py`, `kismet/bytecode_extractor.py` | `ParseError(message)` — single positional argument since the 2026-09 cleanup; `str(exc)` is the message |
 | `ExportBoundsExceeded` | `ParseError` | `archive.py:105`, `:109`, `:154` (read-range enforcement) | Enforced by the per-export read range of `package.PackageArchive`; caught by `parsers/legacy_reader.py:902`, `:1339` |
 
 `ExportBoundsExceeded` is a `ParseError` subclass, so a single

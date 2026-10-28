@@ -29,7 +29,7 @@ def read_blueprint_graphs(
 def resolve_pin_links(graphs: list[dict[str, Any]]) -> None: ...
 ```
 
-`read_blueprint_graphs` runs `read_ue_graph` (`serializers/graph.py:80`, with
+`read_blueprint_graphs` runs `read_ue_graph` (`serializers/ue_graph.py:31`, with
 `read_ue_graph_node` and `read_ue_graph_pin` alongside) once per graph export
 and converts each `UEdGraph` tree to plain dicts. It never raises on a bad
 graph: a failed export becomes an error-graph record

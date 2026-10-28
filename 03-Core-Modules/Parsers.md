@@ -3,10 +3,10 @@
 **Status: current** (`uasset_read 0.6.0-dev`, package-first).
 
 `src/uasset_read/parsers/` (in the main repository) implements the tagged
-property stream reader: one dispatcher, 27 property type reader functions plus
-11 alias bindings (38 callables) covering the 43 property type names registered
-in `_TYPE_HANDLER_MAP`, a custom property registry, a per-class handler
-registry, `BinaryOrNative` struct handlers and tolerant skip logic.
+property stream reader: one dispatcher, 26 property type reader functions
+covering the 43 property type names registered in `_get_parse_functions()`,
+a custom property registry, a per-class handler registry, `BinaryOrNative`
+struct handlers and tolerant skip logic.
 
 `parsers/__init__.py` is a docstring only — it re-exports nothing. Import the
 submodule you need, e.g. `from uasset_read.parsers.property_parser import
@@ -17,16 +17,14 @@ parse_property_value`.
 ```
 parsers/
 ├── __init__.py                    # Docstring only; no re-exports
-├── property_parser.py             # parse_property_value(), parse_properties_from_export()
-├── property_types.py              # 27 parse_*_property readers + 11 aliases
+├── property_parser.py             # parse_property_value(), 26 parse_*_property readers,
+│                                  #   read_validated_count_tolerant, make_enum_value, extract_inner_from_tag
 ├── custom_properties.py           # CUSTOM_PROPERTY_HANDLERS registry (0xFD / 0xFE, game overrides)
 ├── class_specific_skip.py         # Tolerant skip of known incompatible class payloads
 ├── binary_or_native_handlers.py   # BINARY_OR_NATIVE_HANDLERS + struct binary decoders
 ├── bulk_data.py                   # BulkData payload helpers
 ├── legacy_reader.py               # LegacyPackageReader — the v2 binary parse loop
 ├── properties_v2.py               # normalize_property_bag()
-├── utils.py                       # resolve_name_from_index, read_validated_count_tolerant,
-│                                  #   make_enum_value, extract_inner_from_tag
 └── asset_types/                   # Semantic handlers
     ├── __init__.py                # Docstring only; see tests/test_handler_capability_ledger.py for coverage
     └── handlers_impl.py           # All semantic handlers: _SupportsClasses, register_handler, run_handlers()
@@ -41,11 +39,12 @@ header field in `serializers/package_summary.py`.
 
 ## Property Type Dispatch
 
-`parse_property_value()` (`property_parser.py:546`) looks the tag type up in the
-lazily built `_TYPE_HANDLER_MAP` (43 property type names -> 38 callables) and
-invokes the reader with the positional args declared in `_PROPERTY_ARGS`.
+`parse_property_value()` (`property_parser.py:284`) looks the tag type up in the
+cached `_get_parse_functions()` (43 property type names -> 26 reader functions) and
+invokes the reader with the positional args declared in `_ARGS_OVERRIDES`
+(defaults in `_ARGS_DEFAULT`).
 
-| Reader (`property_types.py`) | Property type names |
+| Reader (`property_parser.py`) | Property type names |
 |------------------------------|---------------------|
 | `parse_bool_property` | `BoolProperty` |
 | `parse_int_property` | `IntProperty`, `Int8Property`, `Int16Property`, `Int64Property`, `ByteProperty` |
@@ -54,17 +53,11 @@ invokes the reader with the positional args declared in `_PROPERTY_ARGS`.
 | `parse_uint64_property` | `UInt64Property` |
 | `parse_float_property` | `FloatProperty` |
 | `parse_double_property` | `DoubleProperty` |
-| `parse_str_property` | `StrProperty` |
-| `parse_utf8_str_property` | `Utf8StrProperty` (alias of `parse_str_property`) |
-| `parse_ansi_str_property` | `AnsiStrProperty` (alias of `parse_str_property`) |
+| `parse_str_property` | `StrProperty`, `Utf8StrProperty`, `AnsiStrProperty`, `VerseStringProperty` |
 | `parse_name_property` | `NameProperty` |
-| `parse_object_property` | `ObjectProperty` |
-| `parse_weak_object_property` | `WeakObjectProperty` (alias of `parse_object_property`) |
-| `parse_class_property` | `ClassProperty` (alias of `parse_object_property`) |
-| `parse_interface_property` | `InterfaceProperty` (alias of `parse_object_property`) |
-| `parse_soft_object_property` | `SoftObjectProperty` |
+| `parse_object_property` | `ObjectProperty`, `WeakObjectProperty`, `ClassProperty`, `InterfaceProperty`, `VerseClassProperty`, `VerseFunctionProperty`, `VerseDynamicProperty` |
+| `parse_soft_object_property` | `SoftObjectProperty`, `SoftClassProperty` |
 | `parse_lazy_object_property` | `LazyObjectProperty` |
-| `parse_soft_class_property` | `SoftClassProperty` |
 | `parse_asset_object_property` | `AssetObjectProperty`, `AssetClassProperty` |
 | `parse_array_property` | `ArrayProperty` |
 | `parse_struct_property` | `StructProperty` |
@@ -73,16 +66,10 @@ invokes the reader with the positional args declared in `_PROPERTY_ARGS`.
 | `parse_enum_property` | `EnumProperty` |
 | `parse_text_property` | `TextProperty` |
 | `parse_delegate_property` | `DelegateProperty` |
-| `parse_multicast_delegate_property` | `MulticastDelegateProperty` |
-| `parse_multicast_inline_delegate_property` | `MulticastInlineDelegateProperty` (alias) |
-| `parse_multicast_sparse_delegate_property` | `MulticastSparseDelegateProperty` (alias) |
+| `parse_multicast_delegate_property` | `MulticastDelegateProperty`, `MulticastInlineDelegateProperty`, `MulticastSparseDelegateProperty` |
 | `parse_field_path_property` | `FieldPathProperty` |
 | `parse_optional_property` | `OptionalProperty` |
 | `parse_guid_property` | `GuidProperty` |
-| `parse_verse_string_property` | `VerseStringProperty` (alias of `parse_str_property`) |
-| `parse_verse_class_property` | `VerseClassProperty` (alias of `parse_object_property`) |
-| `parse_verse_function_property` | `VerseFunctionProperty` (alias of `parse_object_property`) |
-| `parse_verse_dynamic_property` | `VerseDynamicProperty` (alias of `parse_object_property`) |
 | `parse_verse_cell_property` | `VerseCellProperty` |
 | `parse_verse_value_property` | `VerseValueProperty` |
 
