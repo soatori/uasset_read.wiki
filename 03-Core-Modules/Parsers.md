@@ -19,12 +19,9 @@ parsers/
 ├── __init__.py                    # Docstring only; no re-exports
 ├── property_parser.py             # parse_property_value(), 26 parse_*_property readers,
 │                                  #   read_validated_count_tolerant, make_enum_value, extract_inner_from_tag
-├── custom_properties.py           # CUSTOM_PROPERTY_HANDLERS registry (0xFD / 0xFE, game overrides)
-├── class_specific_skip.py         # Tolerant skip of known incompatible class payloads
 ├── binary_or_native_handlers.py   # BINARY_OR_NATIVE_HANDLERS + struct binary decoders
 ├── bulk_data.py                   # BulkData payload helpers
 ├── legacy_reader.py               # LegacyPackageReader — the v2 binary parse loop
-├── properties_v2.py               # normalize_property_bag()
 └── asset_types/                   # Semantic handlers
     ├── __init__.py                # Docstring only; see tests/test_handler_capability_ledger.py for coverage
     └── handlers_impl.py           # All semantic handlers: _SupportsClasses, register_handler, run_handlers()
@@ -80,10 +77,8 @@ Non-dispatched helpers in the same module: `get_struct_size()`,
 ## Public Entry Points
 
 ```python
-from uasset_read.parsers.property_parser import (
-    parse_property_value,      # property_parser.py:546 — single tag dispatch
-    parse_properties_from_export,  # property_parser.py:1088 — whole property stream
-)
+from uasset_read.parsers.property_parser import parse_property_value      # property_parser.py:284 — single tag dispatch
+from uasset_read.parsers.properties.tagged import parse_properties_from_export  # properties/tagged.py:696 — whole property stream
 
 values = parse_properties_from_export(
     export, archive, summary, name_map, export_map,
@@ -102,7 +97,7 @@ name that has no handler, instead of raising or returning `None`.
 The only v2 reader that drives these functions is the legacy package reader:
 `parsers/legacy_reader.py:795` imports `parse_properties_from_export` and calls it
 per export at `:827` (only when `depth` is `object`, `asset` or `decode`, gated
-at `:660`), then `parsers/properties_v2.normalize_property_bag()` turns the returned
+at `:660`), then `parsers/legacy_reader.normalize_property_bag()` turns the returned
 `PropertyValue` list into `ObjectRecord.properties` at `:841`, which
 `projection.py` emits as the full ordered JSON `properties` list in both
 modes. The semantic handlers (`parsers/asset_types/handlers_impl.py`) never touch
@@ -139,7 +134,7 @@ matches in `src/`) and no general unversioned reader. See the
 The first `get_class_registry()` call imports
 `asset_types.register_asset_type_handlers()`, so callers never register the
 built-ins themselves. The `FallbackPolicy` enum and `ClassHandler.fallback_policy`
-were deleted in the 2026-09 cleanup wave: `class_specific_skip` decides purely
+were deleted in the 2026-09 cleanup wave: the class-skip logic decides purely
 from its own `SKIP_CLASS_PREFIXES`, and the per-handler registry-SKIP check it
 replaced was unreachable.
 
@@ -157,13 +152,13 @@ generic tagged-property parse).
 
 ## Custom Property Registry
 
-`custom_properties.py` is the hook for game-specific property types. Handlers
+`property_parser.py` is the hook for game-specific property types. Handlers
 receive a `CustomPropertyContext` (`type_id`, `tag`, `archive`, `name_map`,
 `mappings`, `game`, `summary`) and are keyed by a `(game, type id or property
 type name)` tuple.
 
 ```python
-from uasset_read.parsers.custom_properties import (
+from uasset_read.parsers.property_parser import (
     CUSTOM_PROPERTY_HANDLERS,
     CustomPropertyContext,
     handle_custom_property,

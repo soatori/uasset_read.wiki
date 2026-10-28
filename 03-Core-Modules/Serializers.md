@@ -83,8 +83,6 @@ and converts the result into JSON-safe dicts, capped by
 | `read_ue_graph_pin(...)` | `graph_pin.py:559` | Read a `UEdGraphPin` |
 | `read_pin_reference(...)` / `read_pin_array(...)` | `graph_pin.py:122`, `:159` | Pin reference reads and reference-array reads with count recovery |
 | `read_ed_graph_pin_type(...)` | `graph_pin.py:44` | Read `FEdGraphPinType`; also reused by `parsers/asset_types/niagara_node.py` |
-| `read_fmember_reference(...)` | `graph_node.py:43` | Read `FMemberReference` |
-| `read_k2node_call_function` / `read_k2node_event` / `read_k2node_knot` / `read_edgraph_node_comment` / `read_k2node_enhanced_input` / `read_k2node_functionentry` | `graph_node.py:74`, `:103`, `:150`, `:155`, `:199`, `:237` | Per-node-class payload readers returning dicts (`_read_anim_graph_node` covers AnimGraph nodes) |
 
 ## Graph Helper Functions
 
