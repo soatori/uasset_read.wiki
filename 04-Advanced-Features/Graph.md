@@ -1,106 +1,26 @@
-# Graph Analysis
+# Blueprint Graph Facts
 
-> **Status: current at `depth="decode"`, but there is no `graph/` module.**
-> Graph reading lives in `src/uasset_read/serializers/blueprint_graph.py`, built on the
-> binary readers in `src/uasset_read/serializers/`. The module path `graph/` and
-> every function it documented are **historical** (removed with the v1
-> pipeline).
+> **Status: current structure reference, refreshed 2026-10-29 at `dev-0.6.0@ecb61e88`.** Source/tests determine coverage; this page does not certify every node type.
 
-Zero occurrences in `src/`, so these must never appear as imports on this page:
-`extract_blueprint_graphs`, `build_execution_flow_entries`, `build_data_flows`,
-`build_connections_map`, `build_execution_chains`, `_resolve_knot_chain`. There
-is also **no `models/ir.py`** and no `GraphIR`, `NodeIR` or `PinIR` class — those
-were v1 presentation models.
+## Where facts live
 
-## Current API (internal)
+- `serializers/graph_pin.py` and `serializers/blueprint_graph.py` read pins and serialized links.
+- `serializers/k2_metadata.py` extracts available member/event/variable identities.
+- `parsers/blueprint/graph.py` constructs owner-aware graph/node identities.
+- `models/analysis.py` defines `BlueprintGraph`, `BlueprintNode`, `BlueprintPin`, `GraphLinkRecord`, and the corresponding projections.
 
-```python
-# src/uasset_read/serializers/blueprint_graph.py
-def read_blueprint_graphs(
-    archive: FArchive,
-    summary: PackageFileSummary,
-    name_map: list[str],
-    import_map: list[Any],
-    export_map: list[ObjectExport],
-    *,
-    max_graphs: int = MAX_GRAPHS_PER_PACKAGE,   # 512
-) -> list[dict[str, Any]]: ...
+Use the complete package-document API; these are internal implementation locations, not a second public parser interface.
 
-def resolve_pin_links(graphs: list[dict[str, Any]]) -> None: ...
-```
+## What connections mean
 
-`read_blueprint_graphs` runs `read_ue_graph` (`serializers/ue_graph.py:31`, with
-`read_ue_graph_node` and `read_ue_graph_pin` alongside) once per graph export
-and converts each `UEdGraph` tree to plain dicts. It never raises on a bad
-graph: a failed export becomes an error-graph record
-(`_error_graph(export_idx, class_name, reason)`).
+The existing graph output includes nodes/pins, graph-level `links`, counts, parse errors and truncation state. A `GraphLinkRecord` preserves one serialized reference slot and its `resolved`, `unresolved`, or `ambiguous` state and reason. Pin-level adjacency references the neighboring node and Pin.
 
-A "graph export" is selected narrowly by class name suffix —
-`_is_graph_class` returns `class_name.endswith("Graph")`.
+The serialized source/target direction may point from an input toward an output. It is not automatically a program dataflow edge. Reciprocal slots may describe the same physical connection; slot/adjacency counts must not be described as runtime execution counts.
 
-## Output shape
+Pins carry identity, name, direction, category and available default/member structure. A function reference identifies what is called; Pin connections supply the evidence for how values reach that call. Execution relationships and data dependencies must stay distinct.
 
-Per graph (`_graph_to_dict`):
+## Development rules
 
-| Key | Meaning |
-| --- | --- |
-| `id` | `export:<n>` of the graph export |
-| `name` | `graph_name` |
-| `graph_class` | the export's class name |
-| `kind` | `function` \| `state_machine` \| `unknown` — finalised by `BlueprintFamilyHandler._finalize_graph_kinds` (listed in `FunctionGraphs` → `function`; name contains `State` → `state_machine`; else `unknown`) |
-| `nodes` | flat node list (see below) |
-| `node_count`, `pin_count`, `edge_count` | counts; `edge_count` is set by `resolve_pin_links` |
-| `truncated` | `{"nodes": bool, "pins": bool}` |
-| `unresolved_links` | links whose target pin GUID was absent (cross-package or clipped pin); counted, never silently dropped |
+Preserve original facts. Any analysis of output → input must validate identities, endpoint directions, category/role and unknown states; do not rewrite raw slots or hide ambiguity. Only source-backed rules may interpret defaults, split Pins, reference pass-through or special nodes. Do not infer execution order from node position or array order.
 
-Per node: `id` (`export:<n>` when the node carries an export index, else `""`),
-`type` (node class name), `name` (owning graph name), `position` `{x, y}`,
-`pins`. Per pin: `id`, `name`, `direction` (`input` \| `output` \| `unknown`,
-mapped from `EEdGraphPinDirection` 0/1 by `_pin_direction`), `category` (from
-`pin_type.pin_category`), `linked`.
-
-**Subgraphs are flattened**: UE subgraphs are a visual-organisation concept, so
-their nodes are appended into the parent graph's `nodes` list rather than nested.
-
-## Pin link resolution
-
-`resolve_pin_links` builds one package-wide index of pin GUID →
-`(node id, pin id)`, rewrites each `_pin_links` record into `(to_node, to_pin)`
-links, counts misses in `unresolved_links`, sets `edge_count`, and then
-**consumes and deletes `_pin_links`**. The reader pass turns that counter into a
-diagnostic rather than a silent loss.
-
-## Bounds
-
-| Constant | Value |
-| --- | --- |
-| `MAX_GRAPHS_PER_PACKAGE` | 512 |
-| `MAX_NODES_PER_GRAPH_OUTPUT` | 512 |
-| `MAX_PINS_PER_NODE_OUTPUT` | 64 |
-
-Hitting a cap flips `truncated.nodes` / `truncated.pins`, and
-`BlueprintFamilyHandler` aggregates that into `semantic.truncated_graphs`.
-
-## Not implemented
-
-| Capability | Status | Evidence |
-| --- | --- | --- |
-| **Macro / execution-graph expansion** | target | The node is only *recognised*, never expanded: `K2Node_MacroInstance` is listed in `constants.py:167`, normalised to `"macro_instance"` by the map at `constants.py:227`, and read by a raw-property-copy handler at `serializers/graph_node.py:389`. There is **no** `build_execution_flows` and **no** `stopped_at` anywhere in `src/`. |
-| Data-flow (`build_data_flows`) and connection-map construction | historical — removed with v1 `graph/` | zero occurrences |
-| Cycle detection (DFS three-colour marking) | historical | no equivalent in `serializers/blueprint_graph.py` |
-| Knot penetration (`_resolve_knot_chain`, max depth 20) | historical | zero occurrences |
-| `PKG_Cooked` early-out for graph data | historical | `PKG_Cooked` exists in `constants.py` but is **not** referenced by `serializers/blueprint_graph.py` |
-| Graph IR presentation layer | superseded | no `GraphIR`/`NodeIR`/`PinIR`, no `models/ir.py` / `models/ir_anim.py` |
-
-AnimBlueprint state machines are extracted inline by
-`handlers_impl.BlueprintFamilyHandler`; there is no separate animation IR module.
-
-## Current serialization models
-
-`src/uasset_read/models/core.py` — direct UE binary mappings used by the
-serializers: `UEdGraph`, `UEdGraphNode`, `UEdGraphPin`, `FEdGraphPinType`,
-`FMemberReference`.
-
-## Related
-
-[[04-Advanced-Features/Blueprint|Blueprint]] · [[04-Advanced-Features/Kismet|Kismet]] · [[02-Architecture/Pipeline|Pipeline]] · [[03-Core-Modules/Serializers|Serializers]]
+These are target constraints from the canonical design at `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md`, not a statement that all such analysis already exists. The former page is preserved at `docs/designs/archive/2026-10-29-wiki-graph-before-refresh.md` as historical reference.

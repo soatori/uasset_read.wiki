@@ -6,6 +6,10 @@
 > repository — a design baseline, not a description of what is implemented.
 > When this page and `src/` disagree, `src/` and the tests win.
 
+## Development direction
+
+For a new plan, first read the canonical design's 2026-10-29 revision and `docs/reference/agent-dev-reference.md`. Reuse existing Blueprint analysis and package output, preserve node/pin/link evidence, and implement one demonstrated gap at a time. The separate logic-report proposal is superseded; a necessary public-field change requires an explicit contract decision. Past plans and test counts are evidence, not an execution queue.
+
 ## Code Style
 
 - **Python**: 3.10+ (ruff `target-version = "py310"`), `match/case`, type annotations

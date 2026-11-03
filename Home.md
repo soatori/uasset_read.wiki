@@ -9,7 +9,7 @@
 > `format: "uasset_read.package"`, `format_version: "4.0"`, exactly two modes
 > (`normal` default, `debug` = evidence only), one full document per input
 > package (2026-09-28 v4 amendment; frozen contract
-> `docs/designs/contract/package_document_v4.schema.json`). The v1 pipeline,
+> `tests/package_document_v4.schema.json` in the main repository). The v1 pipeline,
 > the renderer system, Semantic JSON 1.x and the typed C++ projection are
 > **deleted**/**retired**. The design that defined the architecture is
 > `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
@@ -28,7 +28,7 @@ Every page in this Wiki labels its claims as **current**, **target**,
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | CLI entry point | `python -m uasset_read` — **there is no `run.py`** |
 | Library entry point | `parse_package_document()` → `PackageDocument` |
-| Public surface | `uasset_read.__all__` == `['__version__', 'parse_package_document', 'ParseError', 'FArchive']` |
+| Public surface | Current exports are defined by `src/uasset_read/__init__.py::__all__`; see [[07-Dev-Guide/Public-API|Public API]] |
 | Output | one JSON envelope: `format: "uasset_read.package"`, `format_version: "4.0"`, modes `normal`/`debug` |
 | Package layouts | `legacy` only (`zen` is outside the product target) |
 | Sources | 72 Python files / 25,004 lines under `src/uasset_read/`; top-level subpackages `kismet`, `models`, `parsers`, `projections`, `serializers` |
