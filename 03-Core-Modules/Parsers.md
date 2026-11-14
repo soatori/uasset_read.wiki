@@ -1,6 +1,6 @@
 # Property Parsers
 
-**Status: current** (`uasset_read 0.6.0-dev`, package-first).
+**Status: current** (`uasset_read 0.6.1`, package-first).
 
 `src/uasset_read/parsers/` (in the main repository) implements the tagged
 property stream reader: one dispatcher, 26 property type reader functions

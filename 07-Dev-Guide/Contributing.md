@@ -26,7 +26,7 @@ For a new plan, first read the canonical design's 2026-10-29 revision and `docs/
 
 - CI runs on `push` and `pull_request` targeting **`master`**
   (`.github/workflows/ci.yml`). Development in this repo has been happening on
-  a release-line branch (`dev-0.6.0`), so do not hardcode "develop" as the
+  a release-line branch (`dev-0.6.1`), so do not hardcode "develop" as the
   integration branch — check the live branch set.
 - Commit format: `<type>: <description>` (feat, fix, refactor, test, docs,
   chore, release).

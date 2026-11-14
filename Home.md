@@ -1,6 +1,6 @@
 # uasset_read Wiki
 
-> Pure-Python parser for Unreal Engine `.uasset` / `.umap` packages — **v0.6.0-dev**.
+> Pure-Python parser for Unreal Engine `.uasset` / `.umap` packages — **v0.6.1**.
 
 > **Status: this Wiki describes the current v4 output contract on the
 > package-first architecture.** The package-first refactor is *implemented*,
@@ -24,7 +24,7 @@ Every page in this Wiki labels its claims as **current**, **target**,
 
 | Item | Details |
 |---|---|
-| Version | `0.6.0-dev` · Python 3.10+ · zero runtime dependencies |
+| Version | `0.6.1` · Python 3.10+ · zero runtime dependencies |
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | CLI entry point | `python -m uasset_read` — **there is no `run.py`** |
 | Library entry point | `parse_package_document()` → `PackageDocument` |
