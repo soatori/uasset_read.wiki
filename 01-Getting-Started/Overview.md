@@ -94,7 +94,7 @@ The public API is now `parse_package_document` plus `ParseError` and
 | 0.4.1 | ParseResult → IR Builder → PackageIR → Renderers → Output | historical |
 | 0.5.0 | Core/Extras layered architecture | historical |
 | 0.5.5 | Pipeline consolidation + UFunction reader | historical (pipeline itself since deleted) |
-| **0.6.1** | **Package-first `PackageDocument` → projection → JSON** | **current** (v2/v3 envelopes superseded by the 2026-09-28 v4 contract) |
+| **0.6.1 – 0.6.2** | **Package-first `PackageDocument` → projection → JSON** | **current** (v2/v3 envelopes superseded by the 2026-09-28 v4 contract) |
 
 ## Key Constraints
 
