@@ -1,7 +1,7 @@
 # Renderer System (Historical)
 
 > **Status: historical / superseded — this system no longer exists in the code.**
-> Nothing on this page is runnable against `v0.6.1`, and nothing here is
+> Nothing on this page is runnable against `v0.6.2`, and nothing here is
 > usage guidance. The renderer layer was deleted together with the v1 pipeline.
 >
 > Verified absence in `src/`: `src/uasset_read/renderers/` is not a directory,
@@ -71,7 +71,7 @@ Documented shapes, as they were:
 
 There is deliberately **no runnable example in this section.** The old examples
 on this page fail at import time; each of these was re-checked against
-`v0.6.1`:
+`v0.6.2`:
 
 | Historical call | Result today |
 |-----------------|--------------|

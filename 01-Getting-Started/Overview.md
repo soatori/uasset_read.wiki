@@ -1,6 +1,6 @@
 # Project Overview
 
-> **Status: current (`0.6.1`).** The package-first architecture is the
+> **Status: current (`0.6.2`).** The package-first architecture is the
 > implementation, not a proposal: it is the only parse path in the CLI, the
 > Python API and the agent tools, and the public output contract is the v4
 > package document (`format_version: "4.0"`, modes `normal`/`debug`). The v1
@@ -18,7 +18,7 @@
 
 | Item | Details |
 |------|---------|
-| Version | `0.6.1` · Python 3.10+ · zero runtime dependencies |
+| Version | `0.6.2` · Python 3.10+ · zero runtime dependencies |
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | Build system | src layout; entry point `python -m uasset_read` (there is no `run.py`) |
 | Source size | 72 Python files / 25,004 lines under `src/uasset_read/`, 5 top-level subpackages: `kismet`, `models`, `parsers`, `projections`, `serializers` |

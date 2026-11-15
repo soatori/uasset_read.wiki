@@ -1,6 +1,6 @@
 ﻿# Serializers
 
-**Status: current** (`uasset_read 0.6.1`, package-first).
+**Status: current** (`uasset_read 0.6.2`, package-first).
 
 `src/uasset_read/serializers/` (in the main repository) holds the binary
 readers that turn package header, name/import/export tables, property tags and

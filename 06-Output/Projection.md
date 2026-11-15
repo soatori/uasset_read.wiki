@@ -1,6 +1,6 @@
 # Projection Layer
 
-> **Status: current — `v0.6.1`.** There is **no `formatters/` package and
+> **Status: current — `v0.6.2`.** There is **no `formatters/` package and
 > no `renderers/` package** in `src/`; both were removed with the v1 pipeline
 > (this page was named *Formatters* until the 2026-09-28 v4 wiki restructure).
 > Everything that shapes output today lives in one module,

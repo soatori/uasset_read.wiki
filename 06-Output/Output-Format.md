@@ -1,7 +1,7 @@
 # Package Document (v4 Output Format)
 
 > **Status: current — `format: "uasset_read.package"`, `format_version: "4.0"`
-> (`v0.6.1`, 2026-09-28 v4 amendment).** Semantic JSON 1.x is **deleted**,
+> (`v0.6.2`, 2026-09-28 v4 amendment).** Semantic JSON 1.x is **deleted**,
 > Markdown output is **deleted**, and the v2/v3 envelopes (`"2.0"` / `"3.0"`,
 > `view`/`depth`/pagination/`max_bytes` output surfaces) are **superseded** —
 > their contract files were deleted at the v4 freeze.

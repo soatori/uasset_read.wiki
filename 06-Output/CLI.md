@@ -1,6 +1,6 @@
 # CLI Interface
 
-> **Status: current — matches `v0.6.1`.** This page mirrors the live `--help`
+> **Status: current — matches `v0.6.2`.** This page mirrors the live `--help`
 > surface of `python -m uasset_read`. The v1 pipeline is deleted: the CLI holds no
 > parse logic, has exactly one parse path (the package document), and produces
 > exactly one output in two modes (`normal` / `debug`).
@@ -21,7 +21,7 @@ Parse Unreal Engine .uasset/.umap files and output structured data
 
 ```bash
 python -m uasset_read path/to/file.uasset
-python -m uasset_read --version          # -> uasset_read 0.6.1
+python -m uasset_read --version          # -> uasset_read 0.6.2
 ```
 
 `file` is a **single optional positional** argument: the path to one
@@ -89,7 +89,7 @@ Semantic 1.x JSON and the format registry are closed as `wontfix` forever.
 
 Defined in `src/uasset_read/cli.py` as `EXIT_SUCCESS`, `EXIT_PARSE_ERROR`,
 `EXIT_FILE_NOT_FOUND`, `EXIT_ARGUMENT_ERROR`. All rows below were reproduced
-against `v0.6.1`:
+against `v0.6.2`:
 
 | Code | Constant | Verified trigger |
 |------|----------|------------------|
