@@ -31,7 +31,7 @@ Every page in this Wiki labels its claims as **current**, **target**,
 | Public surface | Current exports are defined by `src/uasset_read/__init__.py::__all__`; see [[07-Dev-Guide/Public-API|Public API]] |
 | Output | one JSON envelope: `format: "uasset_read.package"`, `format_version: "4.0"`, modes `normal`/`debug` |
 | Package layouts | `legacy` only (`zen` is outside the product target) |
-| Sources | 72 Python files / 25,004 lines under `src/uasset_read/`; top-level subpackages `kismet`, `models`, `parsers`, `projections`, `serializers` |
+| Sources | 71 source files (70 `.py`) / 27,644 lines under `src/uasset_read/`; top-level subpackages `kismet`, `models`, `parsers`, `projections`, `serializers` |
 | Tests | `python -m pytest -q` over `tests/` — see [[07-Dev-Guide/Testing|Testing]] for current counts |
 
 ## Try it

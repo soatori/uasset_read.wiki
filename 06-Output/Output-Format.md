@@ -123,6 +123,11 @@ object.
 - `properties` is a **list** of property entries
   `{name, type, occurrence, array_index, value}` — the full ordered bag in both
   modes (no `properties_summary` in v4).
+- A stalled collection (zero-stride array/map/set element) is preserved as an
+  extra opaque sibling entry `<name>__skipped` (`type: "Opaque"`, value `kind:
+  "opaque"` with `reason: "recovered_corruption"`). `normal` carries the
+  descriptor only; the captured bytes appear in `debug.property_evidence` (see
+  [[03-Core-Modules/Parsers|Parsers]]).
 - `coverage[]` items: `feature`, `status`, optional `detail`; `status` enum:
   `present` | `partial` | `missing` | `unsupported`.
 - `semantic` is handler-owned and varies per asset type; it must never contain

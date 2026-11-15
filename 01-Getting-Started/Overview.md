@@ -21,9 +21,9 @@
 | Version | `0.6.2` · Python 3.10+ · zero runtime dependencies |
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | Build system | src layout; entry point `python -m uasset_read` (there is no `run.py`) |
-| Source size | 72 Python files / 25,004 lines under `src/uasset_read/`, 5 top-level subpackages: `kismet`, `models`, `parsers`, `projections`, `serializers` |
+| Source size | 71 source files (70 `.py`) / 27,644 lines under `src/uasset_read/`, 5 top-level subpackages: `kismet`, `models`, `parsers`, `projections`, `serializers` |
 | Output contract | `format: "uasset_read.package"`, `format_version: "4.0"`, exactly `normal`/`debug` modes (frozen: `tests/package_document_v4.schema.json` in the main repository) |
-| Asset handlers | 21 registered handler instances in `parsers/asset_types/handlers_impl.py` (only module under `asset_types/`) |
+| Asset handlers | 21 registered handler instances in `parsers/asset_types/handlers_impl.py` (registration/dispatch owner: `parsers/asset_types/registry.py`) |
 | Containers | **loose files on the filesystem only** (`.pak` package path / Zen bodies target; `.utoc` TOC parse available via `iostore.read_toc`) |
 | Package layouts | `legacy` only; `zen` is target (no `FZenPackageSummary` support in `src/`) |
 

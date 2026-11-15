@@ -58,8 +58,8 @@ Consumers: `serializers/ue_graph.py`, `serializers/graph_node.py`,
 | `StructFallback` | CUE4Parse-style `FStructFallback` equivalent with `to_dict()` (hex-limited raw data); `kind == "struct_fallback"` |
 
 `parse_property_value()` returns `PropertyFallback` for any unregistered
-property type name (via `PropertyFallback.from_tag`); `parsers/properties_v2.py`
-normalizes both classes into the JSON value model.
+property type name (via `PropertyFallback.from_tag`); `models/properties.py`
+(`project_property_value()`) normalizes both classes into the JSON value model.
 
 ## Diagnostics Models — `models/diagnostics.py`
 

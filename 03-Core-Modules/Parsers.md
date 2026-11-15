@@ -20,11 +20,17 @@ parsers/
 ├── property_parser.py             # parse_property_value(), 26 parse_*_property readers,
 │                                  #   read_validated_count_tolerant, make_enum_value, extract_inner_from_tag
 ├── binary_or_native_handlers.py   # BINARY_OR_NATIVE_HANDLERS + struct binary decoders
-├── bulk_data.py                   # BulkData payload helpers
 ├── legacy_reader.py               # LegacyPackageReader — the v2 binary parse loop
+├── pak_reader.py                  # PAK container index and entry extraction
+├── properties/                    # Tagged and unversioned property readers
+│   ├── tagged.py                  # parse_properties_from_export() — the tagged property stream loop
+│   └── unversioned.py             # UnversionedHeader/UnversionedFragment (mapping-driven path)
+├── blueprint/                     # Blueprint domain decoders: bytecode.py, control_flow.py, correlation.py, graph.py
+├── material/                      # Material expression graph decoding: graph.py
 └── asset_types/                   # Semantic handlers
     ├── __init__.py                # Docstring only; see tests/test_handler_capability_ledger.py for coverage
-    └── handlers_impl.py           # All semantic handlers: _SupportsClasses, register_handler, run_handlers()
+    ├── handlers_impl.py           # Handler classes: _SupportsClasses, the 21 built-in handlers
+    └── registry.py                # Single owner for registration and domain dispatch: register_handler, run_handlers(), DomainResult
 ```
 
 **Superseded**: `class_serialization_strategy.py`, `asset_registry_parser.py`
@@ -102,6 +108,19 @@ at `:660`), then `parsers/legacy_reader.normalize_property_bag()` turns the retu
 `projection.py` emits as the full ordered JSON `properties` list in both
 modes. The semantic handlers (`parsers/asset_types/handlers_impl.py`) never touch
 the archive — they consume the already-parsed property bag.
+
+## Collection Stall Tails
+
+A zero-stride stall in an array/map/set payload (a declared count implying
+elements the bytes cannot contain) no longer discards the unread data. Before
+the tagged loop's bounded seek skips past the tag, the reader captures the
+remaining payload (bounded by the PropertyTag end and the active read range)
+and appends an opaque sibling entry named `<name>__skipped` (`type: "Opaque"`,
+value `{"kind": "opaque", "type": <original type>, "size": n, "reason":
+"recovered_corruption"}`). The `INVALID_COLLECTION_COUNT` diagnostic names the
+stalled property. Nested stalls — several zero-stride fields inside one
+top-level property — each get their own sibling entry, keeping capture-time
+names; sibling display names are not unique per contract.
 
 ## Unversioned Properties — Partial
 
