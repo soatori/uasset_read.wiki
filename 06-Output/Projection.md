@@ -99,7 +99,7 @@ parse + projection path:
 | Tool | Signature | Notes |
 |------|-----------|-------|
 | `inspect_package` | `inspect_package(file_path, *, mode="normal") -> dict` | parses at `decode`, returns exactly `project_document(document, mode=mode)` |
-| `extract_payload` | `extract_payload(file_path, payload_id, *, max_bytes=65536, export_index=None) -> dict` | binary side-operation: opens the bundle, discovers `.uexp`/`.ubulk`, maps BulkData headers, returns base64 `data` or a structured error (`PAYLOAD_EXTRACTION_DEFERRED` when unresolvable) |
+| `extract_payload` | `extract_payload(file_path, payload_id, *, max_bytes=65536, export_index=None) -> dict` | binary side-operation: opens the bundle, discovers `.uexp`/`.ubulk` sidecars and the export's physical serial slice (export serial-slice discovery — no BulkData header scan), returns base64 `data` or a structured error (`PAYLOAD_EXTRACTION_DEFERRED` when unresolvable) |
 
 Transport helpers `json_byte_size` / `fit_list_response` (used to keep
 `extract_payload` error responses inside their byte budget) live in the same

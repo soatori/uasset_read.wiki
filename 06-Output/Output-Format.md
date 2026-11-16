@@ -123,10 +123,13 @@ object.
 - `properties` is a **list** of property entries
   `{name, type, occurrence, array_index, value}` — the full ordered bag in both
   modes (no `properties_summary` in v4).
-- A stalled collection (zero-stride array/map/set element) is preserved as an
-  extra opaque sibling entry `<name>__skipped` (`type: "Opaque"`, value `kind:
-  "opaque"` with `reason: "recovered_corruption"`). `normal` carries the
-  descriptor only; the captured bytes appear in `debug.property_evidence` (see
+- A stalled collection (an array/map/set element parse that consumes no bytes)
+  is preserved as an extra opaque sibling entry `<name>__skipped`
+  (`type: "Opaque"`) whose `value` is `{"kind": "value", "type": "Opaque", "value": {"kind": "opaque", "type": <original type>, "size": n, "reason": "recovered_corruption"}}`,
+  alongside the usual `occurrence`/`array_index`. `normal` carries the
+  descriptor only; best-effort hex evidence appears in
+  `debug.property_evidence`, capped at 256 bytes with `truncated`/`total_size` —
+  larger tails are not recoverable from the document (see
   [[03-Core-Modules/Parsers|Parsers]]).
 - `coverage[]` items: `feature`, `status`, optional `detail`; `status` enum:
   `present` | `partial` | `missing` | `unsupported`.
@@ -186,7 +189,8 @@ PhysicalAsset, GraphAsset. Typed Blueprint C++ projection (`cpp_declaration` /
 (enum `available` | `external` | `missing` | `unsupported`; region/kind fields
 per contract). Verified on a loose editor sample: one descriptor per export
 with `status: "available"`. Cooked sidecar bytes are extracted on demand via
-`agent_tools.extract_payload` (BulkData header mapping); Zen/`.ucas` regions
+`agent_tools.extract_payload` (export serial-slice discovery — no BulkData
+header scan); Zen/`.ucas` regions
 return `PAYLOAD_EXTRACTION_DEFERRED`.
 `sidecars` is always `[]` in current output — the contract keeps
 `SidecarRecord` for a future physical-file path that is not implemented.

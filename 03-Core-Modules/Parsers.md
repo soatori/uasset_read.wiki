@@ -21,24 +21,24 @@ parsers/
 │                                  #   read_validated_count_tolerant, make_enum_value, extract_inner_from_tag
 ├── binary_or_native_handlers.py   # BINARY_OR_NATIVE_HANDLERS + struct binary decoders
 ├── legacy_reader.py               # LegacyPackageReader — the v2 binary parse loop
-├── pak_reader.py                  # PAK container index and entry extraction
+├── pak_reader.py                  # Traditional .pak index reader; serves plain (uncompressed/unencrypted) entries
 ├── properties/                    # Tagged and unversioned property readers
 │   ├── tagged.py                  # parse_properties_from_export() — the tagged property stream loop
 │   └── unversioned.py             # UnversionedHeader/UnversionedFragment (mapping-driven path)
 ├── blueprint/                     # Blueprint domain decoders: bytecode.py, control_flow.py, correlation.py, graph.py
 ├── material/                      # Material expression graph decoding: graph.py
 └── asset_types/                   # Semantic handlers
-    ├── __init__.py                # Docstring only; see tests/test_handler_capability_ledger.py for coverage
-    ├── handlers_impl.py           # Handler classes: _SupportsClasses, the 21 built-in handlers
-    └── registry.py                # Single owner for registration and domain dispatch: register_handler, run_handlers(), DomainResult
+    ├── __init__.py                # Docstring only; coverage: tests/capability_matrix.json + tests/test_samples.py
+    ├── handlers_impl.py           # Handler classes (20 classes; 21 registered instances)
+    └── registry.py                # Single owner for registration and domain dispatch: _SupportsClasses, register_handler, run_handlers(), DomainResult
 ```
 
 **Superseded**: `class_serialization_strategy.py`, `asset_registry_parser.py`
 and `asset_types/material.py` (the "Material IR expression builder") are not
 present in `src/` and were never part of the v2 layout. Material and
-AssetRegistry handling lives elsewhere: `Material` is projected through
-`PropertyMetadataHandler`, and the AssetRegistry *offset* is only read as a
-header field in `serializers/package_summary.py`.
+AssetRegistry handling lives elsewhere: `Material` is projected through the
+`MaterialHandler` family in `asset_types/handlers_impl.py`, and the AssetRegistry
+*offset* is only read as a header field in `serializers/package_summary.py`.
 
 ## Property Type Dispatch
 
@@ -76,15 +76,14 @@ invokes the reader with the positional args declared in `_ARGS_OVERRIDES`
 | `parse_verse_cell_property` | `VerseCellProperty` |
 | `parse_verse_value_property` | `VerseValueProperty` |
 
-Non-dispatched helpers in the same module: `get_struct_size()`,
-`parse_default_value()`, `format_variable_type()`, and the `_dispatch_key_parse`
-/ `_dispatch_value_parse` pair used by `parse_map_property`.
+Non-dispatched helpers in the same module: `get_struct_size()` and the
+`_dispatch_key_parse` / `_dispatch_value_parse` pair used by `parse_map_property`.
 
 ## Public Entry Points
 
 ```python
 from uasset_read.parsers.property_parser import parse_property_value      # property_parser.py:284 — single tag dispatch
-from uasset_read.parsers.properties.tagged import parse_properties_from_export  # properties/tagged.py:696 — whole property stream
+from uasset_read.parsers.properties.tagged import parse_properties_from_export  # properties/tagged.py:864 — whole property stream
 
 values = parse_properties_from_export(
     export, archive, summary, name_map, export_map,
@@ -100,36 +99,42 @@ name that has no handler, instead of raising or returning `None`.
 
 ### Consumers
 
-The only v2 reader that drives these functions is the legacy package reader:
-`parsers/legacy_reader.py:795` imports `parse_properties_from_export` and calls it
-per export at `:827` (only when `depth` is `object`, `asset` or `decode`, gated
-at `:660`), then `parsers/legacy_reader.normalize_property_bag()` turns the returned
-`PropertyValue` list into `ObjectRecord.properties` at `:841`, which
+The legacy package reader drives the tagged stream through
+`properties/tagged.TaggedPropertyReader` (lazy-imported in
+`parsers/legacy_reader.py`, gated on `depth` in `object`/`asset`/`decode`;
+`TaggedPropertyReader.read_export` is the production caller of
+`parse_properties_from_export`), then `parsers/legacy_reader.normalize_property_bag()`
+turns the returned `PropertyValue` list into `ObjectRecord.properties`, which
 `projection.py` emits as the full ordered JSON `properties` list in both
 modes. The semantic handlers (`parsers/asset_types/handlers_impl.py`) never touch
 the archive — they consume the already-parsed property bag.
 
 ## Collection Stall Tails
 
-A zero-stride stall in an array/map/set payload (a declared count implying
-elements the bytes cannot contain) no longer discards the unread data. Before
-the tagged loop's bounded seek skips past the tag, the reader captures the
-remaining payload (bounded by the PropertyTag end and the active read range)
-and appends an opaque sibling entry named `<name>__skipped` (`type: "Opaque"`,
-value `{"kind": "opaque", "type": <original type>, "size": n, "reason":
-"recovered_corruption"}`). The `INVALID_COLLECTION_COUNT` diagnostic names the
-stalled property. Nested stalls — several zero-stride fields inside one
-top-level property — each get their own sibling entry, keeping capture-time
-names; sibling display names are not unique per contract.
+A zero-stride stall in an array/map/set payload — an element parse that
+consumes no bytes — no longer discards the unread data. (A declared count
+that merely exceeds the payload takes a different path: the count is clamped
+to the payload and no sibling is captured.) Before the tagged loop's bounded
+seek skips past the tag, the reader best-effort captures the remaining payload
+(bounded by the PropertyTag end and the active read range; a read failure skips
+the capture) and appends an opaque sibling entry named `<name>__skipped`
+(`type: "Opaque"`). The in-memory value is `{"kind": "opaque", "type": <original type>, "size": n, "reason": "recovered_corruption", "raw_data": <bytes>}`;
+at the document layer it is wrapped as `{"kind": "value", "type": "Opaque", "value": <that dict minus raw_data>}`
+alongside the usual `occurrence`/`array_index`, and the captured bytes surface
+only as capped hex evidence in `debug.property_evidence` (see
+[[06-Output/Output-Format|Output-Format]]). The `INVALID_COLLECTION_COUNT`
+diagnostic names the stalled property. Nested stalls — several zero-stride
+fields inside one top-level property — each get their own sibling entry,
+keeping capture-time names; duplicate names are disambiguated by `occurrence`.
 
 ## Unversioned Properties — Partial
 
 **Current**: unversioned property parsing exists only on the mapping-driven
-path. `_handle_unversioned_properties()` (`property_parser.py:739`) checks the
+path. `_handle_unversioned_properties()` (`property_parser.py:448`) checks the
 `PKG_UnversionedProperties` package flag; when a `.usmap`/`.jmap` schema was
 supplied (CLI `--mappings`, or the `mappings_path` parameter of
 `parse_package_document`) it delegates to
-`_parse_unversioned_properties_from_mapping()` (`property_parser.py:1228`).
+`_parse_unversioned_properties_from_mapping()` (`property_parser.py:516`).
 
 Without mappings the parser does **not** guess field layout: it emits an opaque
 `UnversionedOpaque` block and marks the export
@@ -141,69 +146,52 @@ matches in `src/`) and no general unversioned reader. See the
 
 ## Class Handler Registry
 
-`class_registry.py` models a per-export serialization strategy:
-
-| Symbol | Kind | Verified members |
-|--------|------|------------------|
-| `ClassHandler` | ABC | `can_handle(class_name)`, `handler_name` (property), `parse(export, archive, context)` |
-| `HandlerResult` | dataclass | `success`, `data`, `error_message` |
-| `ClassHandlerRegistry` | class | `register()`, `find_handler()` (`register()` clears the lookup cache; the old `reset_cache()` is gone) |
-| `get_class_registry()` | function | Lazily bootstraps the built-in handlers exactly once |
-
-The first `get_class_registry()` call imports
-`asset_types.register_asset_type_handlers()`, so callers never register the
-built-ins themselves. The `FallbackPolicy` enum and `ClassHandler.fallback_policy`
-were deleted in the 2026-09 cleanup wave: the class-skip logic decides purely
-from its own `SKIP_CLASS_PREFIXES`, and the per-handler registry-SKIP check it
-replaced was unreachable.
+Registration and dispatch live in `asset_types/registry.py` —
+`register_handler()`, `run_handlers()`, `DomainResult` and the
+`_SupportsClasses` mixin. The handler classes live in
+`asset_types/handlers_impl.py`, which registers on import;
+`registry.run_handlers` is the only dispatch path (imported by
+`parsers/legacy_reader.py`). Coverage is gated by
+`tests/capability_matrix.json` and `tests/test_samples.py`.
 
 ### Class Handler Registry (v1 — deleted)
 
-The v1 `class_registry.py`, `ClassHandler`, `ClassHandlerRegistry`, and all
-`AssetTypeHandler`/`PropertyMetadataHandler` subclasses were deleted in the
+The v1 `class_registry.py`, `ClassHandler`, `ClassHandlerRegistry`,
+`HandlerResult`, `get_class_registry()`, `register_asset_type_handlers()` and
+all `AssetTypeHandler`/`PropertyMetadataHandler` subclasses were deleted in the
 2026-09-08 code-size wave 1 (Tasks 3-5 of the waves plan). They were
 production-unreachable: the sole call site passed `run_class_handlers=False`.
-
-The v2 dispatch lives in `asset_types/handlers_impl.py`. See
-`tests/test_handler_capability_ledger.py` for the pinned coverage ledger of all
-85 former v1-dispatched class names (35 claimed by v2 handlers, 50 fallback to
-generic tagged-property parse).
+The v1 coverage ledger (`tests/test_handler_capability_ledger.py`, 85 class-name
+rows) was deleted with the old suite (`bb192a20`).
 
 ## Custom Property Registry
 
-`property_parser.py` is the hook for game-specific property types. Handlers
-receive a `CustomPropertyContext` (`type_id`, `tag`, `archive`, `name_map`,
-`mappings`, `game`, `summary`) and are keyed by a `(game, type id or property
-type name)` tuple.
+`property_parser.py` is the hook for game-specific property types.
+`CUSTOM_PROPERTY_HANDLERS` is a plain dict keyed by `(game_key, type id or
+property type name)` tuples — edit it directly; there is no registration
+decorator and no context object. Handlers receive `(tag, archive, name_map)`:
 
 ```python
 from uasset_read.parsers.property_parser import (
     CUSTOM_PROPERTY_HANDLERS,
-    CustomPropertyContext,
     handle_custom_property,
-    register_custom_property,
 )
 
-@register_custom_property(0xFD)                      # by custom type id
-def my_fd_handler(context: CustomPropertyContext) -> dict:
-    return {"size": context.tag.size}
-
-@register_custom_property("GameDataHandleProperty", game="MyGame")  # by (game, type name)
-def my_named_handler(context: CustomPropertyContext) -> dict:
-    ...
+# Real custom pairs only — there are no (None, ...) keys: unscoped slots raw-skip.
+CUSTOM_PROPERTY_HANDLERS[("mygame", 0xFD)] = my_fd_handler          # by custom type id
+CUSTOM_PROPERTY_HANDLERS[("mygame", "MyHandleProperty")] = my_named_handler
 
 result = handle_custom_property(0xFD, tag, archive, name_map, game="mygame")
 ```
 
-Note: `register_custom_property` is a **decorator factory**, not a
-`register(name, fn)` call, and neither name is re-exported from
-`uasset_read.parsers`. Built-in registrations cover `0xFD` and `0xFE`
-(default and `game="Borderlands4"` variants, four handler functions in total).
-`parse_property_value()` only consults the registry for tags its own table does
-not handle, and maps the UE5 type-name nodes `CustomProperty_FD` /
-`CustomProperty_FE` to ids `0xFD` / `0xFE`; an id of `0xFF` is used for
-name-keyed game overrides. With no matching handler the dispatcher returns
-`{"kind": "custom_property_unhandled", ...}` plus the raw bytes.
+Built-in registrations are all `game="borderlands4"`: four keys
+(`0xFD`/`"GbxDefPtrProperty"`, `0xFE`/`"GameDataHandleProperty"`) mapping to
+two handler functions. `parse_property_value()` only consults the registry for
+tags its own table does not handle, and maps the UE5 type-name nodes
+`CustomProperty_FD` / `CustomProperty_FE` to ids `0xFD` / `0xFE`; an id of
+`0xFF` is used for name-keyed game overrides. With no matching handler the
+dispatcher raw-skips `tag.size` bytes and returns
+`{"kind": "custom_property_unhandled", "type_id", "property_type", "size", "raw_data"}`.
 
 ## BinaryOrNative Handlers
 

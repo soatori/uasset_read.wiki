@@ -79,7 +79,7 @@ The public API is now `parse_package_document` plus `ParseError` and
 | Capability | State |
 |---|---|
 | Zen package reader | target — no Zen samples in `tests/samples/` (fixture gap `zen_package`) |
-| `.pak` container reading | target — no reader in `src/` |
+| `.pak` container reading | **partial** — index + plain-entry reader (`parsers/pak_reader.py`, #651); document ingestion stays loose-files-only |
 | IoStore | partial — `iostore.read_toc` parses `.utoc`; `.ucas` chunk extract and Zen package bodies are target |
 | Payload extraction | partial — cooked sidecars extract real bytes; Zen/`.ucas` and missing export index return `PAYLOAD_EXTRACTION_DEFERRED` |
 | Unversioned properties | partial — mapping-driven `.usmap` path in `parsers/property_parser.py` only; there is **no `SchemaProvider`** in `src/` at all, not even an interface |

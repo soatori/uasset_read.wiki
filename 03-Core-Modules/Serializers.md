@@ -23,9 +23,9 @@ serializers/
 
 The only v2 consumer of the header/table readers is
 `parsers/legacy_reader.py` (legacy `FPackageFileSummary` layout). The graph readers
-are consumed by `serializers/blueprint_graph.py` (decode pass) and, for pin types and
-`FText`, by `parsers/asset_types/niagara_node.py`; `kismet/ufunction_reader.py`
-reuses `read_property_tag()`.
+are consumed by `serializers/blueprint_graph.py` (decode pass); pin-type and
+`FText` reads stay inside the graph stack — the old `parsers/asset_types/niagara_node.py`
+reuse was deleted in `a908360d`. `kismet/ufunction_reader.py` reuses `read_property_tag()`.
 
 ## Package Structure Models
 
@@ -82,14 +82,14 @@ and converts the result into JSON-safe dicts, capped by
 | `read_ue_graph_node(...)` | `graph_node.py:435` | Read a `UEdGraphNode` with pins and script-serialization block, then dispatch `node_data` by the node export `class_name` (`AnimGraphNode_`/`AnimState` prefix → full-context reader, otherwise tag-derived allow-list projection) returning a populated `UEdGraphNode` |
 | `read_ue_graph_pin(...)` | `graph_pin.py:559` | Read a `UEdGraphPin` |
 | `read_pin_reference(...)` / `read_pin_array(...)` | `graph_pin.py:122`, `:159` | Pin reference reads and reference-array reads with count recovery |
-| `read_ed_graph_pin_type(...)` | `graph_pin.py:44` | Read `FEdGraphPinType`; also reused by `parsers/asset_types/niagara_node.py` |
+| `read_ed_graph_pin_type(...)` | `graph_pin.py:44` | Read `FEdGraphPinType`; its only caller is `graph_pin.py:322` (the old `niagara_node.py` reuse was deleted in `a908360d`) |
 
 ## Graph Helper Functions
 
 | Function | Location | Description |
 |----------|----------|-------------|
 | `read_ftext_fstring(archive)` | `graph_helpers.py:162` | Shared `FText` internal `FString` decode; raises `ParseError` on an abnormal length instead of silently misaligning |
-| `read_ftext(archive, tolerant=True)` | `graph_helpers.py:285` | Plain `FText` string read; the external `FText` consumer is `parsers/asset_types/niagara_node.py` |
+| `read_ftext(archive, tolerant=True)` | `graph_helpers.py:285` | Plain `FText` string read; no consumer outside the graph stack (the old `niagara_node.py` reuse was deleted in `a908360d`) |
 | `read_ftext_with_history(archive, history_type, tolerant=True, dev_notes=False)` | `graph_helpers.py:208` | `FText` history decode; returns `(value, consumed_bytes)`. Called from `read_ftext()` and `_read_ftext_value()` inside this module — `TextProperty` builds `TextValue` separately in `parsers/property_parser._read_ftext_base()` |
 | `ftext_dev_notes_enabled(summary)` | `graph_helpers.py:187` | Editor-only `FText Base` DevNotes gate (`TextHistory.cpp:915-937`) |
 | `validate_pin_reference_at(...)` | `graph_helpers.py:311` | Pin reference index validation |

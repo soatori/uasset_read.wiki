@@ -37,9 +37,9 @@ python -m uasset_read path/to/file.uasset --mappings path/to/mappings.usmap
 | `.usmap` | **current** (optional input) | Loaded for `--mappings` / `mappings_path=`. Reader in `src/uasset_read/mappings.py`; compression method 0 (none), 2 (Brotli, needs the optional `brotli` package) and 3 (ZStandard, needs the optional `zstandard` package) — anything else raises `ParseError` |
 | `.jmap`, `.jmap.gz` | **removed** (2026-09-10) | CUE4Parse-compatible JSON mappings were dropped; `.usmap` is the only mapping format (`mappings.py` has zero `jmap` matches) |
 | `.uexp` | **current (wired)** | `PACKAGE_PAYLOAD_EXTENSIONS` and `open_package_bundle()` in `src/uasset_read/package.py` discover it, and `PackageBundle.open_archive()` splices it into the `PackageArchive` the reader consumes. An address-space guard in `parsers/legacy_reader.py` rejects the `.uexp` region (`reject_uexp_region()`) when `main_size != TotalHeaderSize`, so SerialOffsets cannot misresolve. |
-| `.ubulk`, `.uptnl` | **payload path** | Same sidecar discovery as `.uexp`; `payloads[]` descriptors are emitted in the v4 document, and bytes are read on demand by `agent_tools.extract_payload` (BulkData header mapping) when an export index resolves |
+| `.ubulk`, `.uptnl` | **payload path** | Same sidecar discovery as `.uexp`; `payloads[]` descriptors are emitted in the v4 document, and bytes are read on demand by `agent_tools.extract_payload` (export serial-slice discovery — no BulkData header scan) when an export index resolves |
 | `.json` | **output only** | PackageDocument JSON (`format: "uasset_read.package"`, `format_version: "4.0"`) to stdout or `--output`. No JSON *input* for assets, apart from `.usmap` mappings |
-| `.pak`, `.utoc`, `.ucas` | **not implemented** | No container reader; see [PAK](PAK) and [IoStore](IoStore) |
+| `.pak`, `.utoc`, `.ucas` | **partial** | `.pak` index + plain entries via `parsers/pak_reader.py`; `.utoc` TOC parse via `iostore.read_toc`; `.ucas` chunk bodies not implemented — see [PAK](PAK) and [IoStore](IoStore) |
 | `.ini` | **not implemented** | Zero matches in `src/`; UE `.ini` config files are not read |
 | `.locres`, `.locmeta` | **not implemented** | Zero matches in `src/`; no localization-resource reader |
 | `.ogg`, `.wav` | **not implemented** | Zero matches in `src/`; no audio-file parser and no decoder |

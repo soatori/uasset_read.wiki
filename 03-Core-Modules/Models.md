@@ -99,7 +99,7 @@ AnimLayerInterface have summary handlers in the same module.
 | `models/payloads.py` | `PayloadDescriptor`, `extract_payload_bytes()` |
 | `archive.py` | `SourceInfo` |
 | `sources.py` | `ByteSource` (Protocol), `FileSource`, `CompositeSource` |
-| `parsers/properties_v2.py` | `normalize_property_bag()` — value-model projection |
+| `parsers/legacy_reader.py` | `normalize_property_bag()` — value-model projection |
 | `package.py` | `PackageArchive`, `PackageBundle`, `FileSystemPackageProvider` — package + sidecar discovery (top-level module) |
 
 `SourceInfo.kind` is typed `str` with the literal set `loose | pak | iostore |

@@ -1,16 +1,19 @@
 # PAK Container Reading
 
-> **Status: target / unimplemented.** uasset_read cannot read `.pak` containers today.
-> The rest of this page is a reality check, Unreal Engine format background, and the
-> target design — not a feature list.
+> **Status: partial.** A read-only traditional `.pak` index reader exists
+> (`parsers/pak_reader.py`, #651): FPakInfo footer + index parse, enumerable
+> entries, plain (uncompressed/unencrypted) payload serving. Container
+> decompression/decryption and document ingestion from pak bundles are **not**
+> implemented. The rest of this page is a reality check, Unreal Engine format
+> background, and target design — not a feature list.
 
 ## Reality check (current)
 
 | Claim | Status | Evidence |
 |-------|--------|----------|
-| Any `.pak` reader | **not implemented** | There is no `src/uasset_read/pak/` package, and no `PakFileReader`, `FPak`, `FPakInfo` or `parse_pak` symbol anywhere in `src/` |
+| Index + plain-entry reader | **current** | `src/uasset_read/parsers/pak_reader.py` — FPakInfo footer + index parse, contained files enumerable, plain (uncompressed/unencrypted) entry payloads served by range (#651, grounded on UE 5.8 sources; `tests/test_pak_reader.py`) |
 | Container decompression | **not implemented** | `zstandard` / `brotli` are imported only by `src/uasset_read/mappings.py` for `.usmap` mapping data; there is no `lz4` import anywhere in `src/` |
-| `.pak` test sample | **missing** | `tests/samples/manifest.json` fixture gap `pak_container` → `status: "missing"`; the tracked `MyProject-Windows.pak` is an IoStore-wrapper negative case (`kind == "iostore_wrapper"`), not a traditional FPakFile |
+| `.pak` test sample | **available** | `tests/samples/manifest.json` fixture gap `pak_container` → `status: "available"` (ParserFixtures-Windows.pak, UE5.8.2); the tracked `MyProject-Windows.pak` remains an IoStore-wrapper negative case (`kind == "iostore_wrapper"`), not a traditional FPakFile |
 | `source.kind = "pak"` | **reserved literal** | The output schema allows `loose \| pak \| iostore \| memory`, but `_build_source_info()` in `src/uasset_read/parsers/legacy_reader.py` always emits `"loose"` |
 | Container in the document | **filesystem only** | `source.kind` in the projected document is always `"loose"`; `open_package_bundle()` in `src/uasset_read/package.py` only resolves a loose `.uasset`/`.umap` path plus same-named sidecar files, via `FileSystemPackageProvider` (the only provider, and its `container` attribute is the literal `"filesystem"`) |
 

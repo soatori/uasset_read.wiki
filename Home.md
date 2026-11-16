@@ -98,11 +98,11 @@ There is **no animation IR module** any more; AnimBlueprint state machines are e
 | Capability | State |
 |---|---|
 | Zen package reader | target — no `FZenPackageSummary` support in `src/` |
-| `.pak` container reading | target — no reader in `src/` |
+| `.pak` container reading | **partial** — index + plain-entry reader (`parsers/pak_reader.py`, #651); document ingestion stays loose-files-only |
 | IoStore | partial — `iostore.read_toc` parses `.utoc`; `.ucas` chunk extract and Zen package bodies are target |
 | Raw JSON / INI / LocRes / audio file parsers | target — not part of the package path |
 | Unversioned properties | partial — mapping-driven only; there is **no `SchemaProvider`** anywhere in `src/` |
-| External container payload extraction | **partial** — cooked `.uexp`/`.ubulk` sidecars work via BulkData mapping; Zen/`.ucas` and missing export index still return `PAYLOAD_EXTRACTION_DEFERRED` |
+| External container payload extraction | **partial** — cooked `.uexp`/`.ubulk` sidecars work via export serial-slice discovery (no BulkData header scan); Zen/`.ucas` and missing export index still return `PAYLOAD_EXTRACTION_DEFERRED` |
 | C++ skeleton generation | retired — no `cpp_gen/`, and typed C++ projection was retired by the 2026-09-28 v4 amendment |
 | Parent-asset resolution | retired (Gate G product decision, 2026-09-10) — `super_ref` is reported, never resolved into another document |
 | Macro / execution-graph expansion | target — nodes are recognised, not expanded |

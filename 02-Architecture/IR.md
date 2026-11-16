@@ -13,7 +13,7 @@ PackageDocument                      models/document.py
     ├── ObjectStatus                  parse / semantic state
     ├── CoverageEntry[]                feature-level present|partial|missing|unsupported
     ├── Region                         serial_region offset+size
-    ├── semantic: dict                 filled by run_handlers()   parsers/asset_types/handlers_impl.py
+    ├── semantic: dict                 filled by run_handlers()   parsers/asset_types/registry.py
     └── properties / properties_summary
 ```
 
@@ -32,7 +32,7 @@ There is **no** `models/ir_anim.py` and no `parsers/asset_types/anim_*.py` famil
 
 `models/core.py` holds direct mappings of the UE binary format — Blueprint pins, nodes, graph containers, member references — preserving UE native types (`int` direction, nested `FEdGraphPinType` objects). The serializers layer constructs them when reading from the archive. Its former companion `models/ir.py` (str-typed presentation models) no longer exists; `models/core.py`'s own module docstring records that removal.
 
-`_guid_hex()` in `parsers/asset_types/handlers_impl.py:1125` keeps the old GUID normalization rule alive inside v2: a decoded Guid struct (`A`/`B`/`C`/`D` int32 fields) serialises to 32 lowercase hex characters. (`constants.format_guid_bytes` is the separate raw-bytes formatter, uppercase.)
+`_guid_hex()` in `parsers/material/graph.py:140` keeps the old GUID normalization rule alive inside v2: a decoded Guid struct (`A`/`B`/`C`/`D` int32 fields) serialises to 32 lowercase hex characters. (`constants.format_guid_bytes` is the separate raw-bytes formatter, uppercase.)
 
 ## UFunction script failure contract (current form)
 

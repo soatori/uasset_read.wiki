@@ -31,7 +31,7 @@ BaseException
 | `UAssetError` | `Exception` | never raised directly in `src/` | Catch-all base for the library hierarchy |
 | `VersionError` | `UAssetError` | `serializers/package_summary.py:315` (big-endian `PACKAGE_FILE_TAG_SWAPPED` magic — explicitly unsupported, no swap reader), `:320`, `:325`, `:343` | Invalid package tag, bad legacy version, unsupported UE5 version |
 | `ParseError` | `UAssetError` | `archive.py` (bad offsets/sizes, unreadable names), `package.py:179` (missing sidecar), `serializers/graph_helpers.py` (invalid `FText` FString length), `parsers/property_parser.py`, `kismet/archive.py`, `kismet/bytecode_extractor.py` | `ParseError(message)` — single positional argument since the 2026-09 cleanup; `str(exc)` is the message |
-| `ExportBoundsExceeded` | `ParseError` | `archive.py:105`, `:109`, `:154` (read-range enforcement) | Enforced by the per-export read range of `package.PackageArchive`; caught by `parsers/legacy_reader.py:902`, `:1339` |
+| `ExportBoundsExceeded` | `ParseError` | `archive.py:103`, `:107`, `:152` (read-range enforcement) | Enforced by the per-export read range of `package.PackageArchive`; caught per export at `parsers/legacy_reader.py:1538` (status downgrade to `partial`) |
 
 `ExportBoundsExceeded` is a `ParseError` subclass, so a single
 `except ParseError` handler catches both.
@@ -83,9 +83,9 @@ swallow exceptions globally — the behaviour differs per layer:
 - **Property layer**: a failing property read is converted to
   `models/fallback.PropertyFallback` (see [[03-Core-Modules/Parsers|Parsers]]) rather than aborting the
   export.
-- **Document layer**: `parsers/legacy_reader.py:1339` catches
-  `(ExportBoundsExceeded, ParseError, EOFError, struct.error, ValueError,
-  UnicodeError)` per export and appends a `models/diagnostics.Diagnostic`
+- **Document layer**: `parsers/legacy_reader.py` catches `ExportBoundsExceeded`
+  (`:1538`) and `(ParseError, EOFError, struct.error, ValueError, UnicodeError)`
+  (`:1549`) per export and appends a `models/diagnostics.Diagnostic`
   (`severity`, `code`, `message`, `stage`, `object_id`, `offset`, `size`,
   `effect`, `recoverable`; `to_dict()` drops `None` fields) while downgrading the affected object's
   `status.parse` to `"partial"`. Real codes include
