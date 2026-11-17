@@ -259,5 +259,6 @@ their presence does not prove coverage — read `status`, `coverage` and
 
 - [[06-Output/CLI|CLI]] — how to produce this document from a shell
 - [[06-Output/Projection|Projection]] — the projection layer that emits it
+- [[03-Core-Modules/Parsers|Parsers]] — the tagged property stream that fills `properties[]`
 - [[06-Output/Renderers|Renderers]] — **historical** record of the removed renderer system
 - [[03-Core-Modules/Models|Models]] — the Python model classes behind these keys

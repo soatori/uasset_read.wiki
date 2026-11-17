@@ -33,6 +33,9 @@ parsers/
     └── registry.py                # Single owner for registration and domain dispatch: _SupportsClasses, register_handler, run_handlers(), DomainResult
 ```
 
+The file list mirrors `git ls-files src/uasset_read/parsers`; this wiki has no
+CI, so re-check it after renames (the annotations are hand-written).
+
 **Superseded**: `class_serialization_strategy.py`, `asset_registry_parser.py`
 and `asset_types/material.py` (the "Material IR expression builder") are not
 present in `src/` and were never part of the v2 layout. Material and
@@ -119,10 +122,9 @@ seek skips past the tag, the reader best-effort captures the remaining payload
 (bounded by the PropertyTag end and the active read range; a read failure skips
 the capture) and appends an opaque sibling entry named `<name>__skipped`
 (`type: "Opaque"`). The in-memory value is `{"kind": "opaque", "type": <original type>, "size": n, "reason": "recovered_corruption", "raw_data": <bytes>}`;
-at the document layer it is wrapped as `{"kind": "value", "type": "Opaque", "value": <that dict minus raw_data>}`
-alongside the usual `occurrence`/`array_index`, and the captured bytes surface
-only as capped hex evidence in `debug.property_evidence` (see
-[[06-Output/Output-Format|Output-Format]]). The `INVALID_COLLECTION_COUNT`
+projection strips `raw_data`, and the document-layer entry shape (value wrapper,
+`occurrence`/`array_index`, capped evidence in `debug.property_evidence`) is
+specified in [[06-Output/Output-Format|Output-Format]]. The `INVALID_COLLECTION_COUNT`
 diagnostic names the stalled property. Nested stalls — several zero-stride
 fields inside one top-level property — each get their own sibling entry,
 keeping capture-time names; duplicate names are disambiguated by `occurrence`.
@@ -206,4 +208,4 @@ covering `Vector`, `Rotator`, `Vector2D`, `Vector4`, `Quat`, `LinearColor`,
 their float/double variants). Unrecognised payloads fall back to raw bytes with
 `{"kind": "binary_or_native_property", ...}`.
 
-**Related**: [[03-Core-Modules/Serializers|Serializers]] · [[03-Core-Modules/Models|Models]] · [[04-Advanced-Features/Kismet|Kismet]]
+**Related**: [[03-Core-Modules/Serializers|Serializers]] · [[03-Core-Modules/Models|Models]] · [[06-Output/Output-Format|Output-Format]] · [[04-Advanced-Features/Kismet|Kismet]]

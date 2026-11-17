@@ -2,9 +2,9 @@
 
 **Status: current** (`uasset_read 0.6.2`, package-first).
 
-`src/uasset_read/models/` (in the main repository) holds eight modules:
-`core.py`, `diagnostics.py`, `document.py`, `fallback.py`,
-`object_model.py`, `payloads.py`, `properties.py` and a
+`src/uasset_read/models/` (in the main repository) holds ten modules:
+`analysis.py`, `byte_ranges.py`, `core.py`, `diagnostics.py`, `document.py`,
+`fallback.py`, `object_model.py`, `payloads.py`, `properties.py` and a
 docstring-only `__init__.py`. `__init__.py` re-exports
 nothing — import the submodule you need.
 
