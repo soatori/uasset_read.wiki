@@ -1,6 +1,6 @@
 # Quick Start
 
-> **Status: current (`0.6.2`, package document `format_version: "4.0"`).**
+> **Status: current (`0.6.3`, package document `format_version: "4.0"`).**
 > Every command and code block on this page was run against the repository's own
 > sample assets. If a flag is not listed here or in [[06-Output/CLI|CLI]], it
 > does not exist.
@@ -37,7 +37,7 @@ There is **no `run.py`** in this repository. The CLI entry point is
 
 ```bash
 # Confirm the install
-python -m uasset_read --version          # -> uasset_read 0.6.2
+python -m uasset_read --version          # -> uasset_read 0.6.3
 
 # Parse one package to stdout (normal mode, always full decode)
 python -m uasset_read tests/samples/BP_CombatCharacter.uasset

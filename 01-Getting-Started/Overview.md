@@ -1,6 +1,6 @@
 # Project Overview
 
-> **Status: current (`0.6.2`).** The package-first architecture is the
+> **Status: current (`0.6.3`).** The package-first architecture is the
 > implementation, not a proposal: it is the only parse path in the CLI, the
 > Python API and the agent tools, and the public output contract is the v4
 > package document (`format_version: "4.0"`, modes `normal`/`debug`). The v1
@@ -18,7 +18,7 @@
 
 | Item | Details |
 |------|---------|
-| Version | `0.6.2` · Python 3.10+ · zero runtime dependencies |
+| Version | `0.6.3` · Python 3.10+ · zero runtime dependencies |
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | Build system | src layout; entry point `python -m uasset_read` (there is no `run.py`) |
 | Source size | 71 tracked source files (70 `.py` + `py.typed`) / 27,644 lines under `src/uasset_read/` (machine-checked in `tests/size-baseline.json`); 5 top-level subpackages: `kismet`, `models`, `parsers`, `projections`, `serializers` |
@@ -38,11 +38,14 @@
 - **Semantic handlers** — per-domain decoding for DataTable, StringTable,
   Texture, Sound, Skeleton, Mesh, Material family, Niagara, physics, animation
   and the Blueprint family; each reports explicit coverage.
-- **Blueprint deep decode** at `depth="decode"` — graphs, nodes and pins;
-  declaration and SCS components; variables whose `VarType` is decoded into
-  `FEdGraphPinType` (visible as `semantic.variables[].type`), plus **Kismet
-  bytecode decompilation** (`semantic.functions[]` with `function_name`,
-  `signature`, `bytecode_status`).
+- **Blueprint deep decode** at `depth="decode"` — graphs, nodes and pins
+  (carrying container / object-class / reference type facts); function
+  declarations with decoded `UFunction::FunctionFlags`; SCS components with
+  their attach tree; variables whose `VarType` is decoded into
+  `FEdGraphPinType` (visible as `semantic.variables[].type`) and carry a
+  derived `cpp_type`; dispatcher resolution from delegate bindings; plus
+  **Kismet bytecode decompilation** (`semantic.functions[]` with
+  `function_name`, `signature`, `bytecode_status`).
 - **Kismet subsystem** — `src/uasset_read/kismet/`: UFunction script reading,
   bytecode extraction into expression trees, structured per-function results,
   and a decompile bridge into the package parse path. C++ pseudocode generation
@@ -94,7 +97,7 @@ The public API is now `parse_package_document` plus `ParseError` and
 | 0.4.1 | ParseResult → IR Builder → PackageIR → Renderers → Output | historical |
 | 0.5.0 | Core/Extras layered architecture | historical |
 | 0.5.5 | Pipeline consolidation + UFunction reader | historical (pipeline itself since deleted) |
-| **0.6.1 – 0.6.2** | **Package-first `PackageDocument` → projection → JSON** | **current** (v2/v3 envelopes superseded by the 2026-09-28 v4 contract) |
+| **0.6.1 – 0.6.3** | **Package-first `PackageDocument` → projection → JSON** | **current** (v2/v3 envelopes superseded by the 2026-09-28 v4 contract) |
 
 ## Key Constraints
 

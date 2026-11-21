@@ -1,4 +1,4 @@
-## uasset_read v0.6.2
+## uasset_read v0.6.3
 
 *package-first · `format_version: "4.0"` · `python -m uasset_read`*
 
