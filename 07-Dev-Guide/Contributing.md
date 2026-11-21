@@ -1,4 +1,4 @@
-﻿# Contributing Guidelines
+# Contributing Guidelines
 
 > **Status: current.** Repository-wide rules are in `AGENTS.md` in the main
 > repository. The target architecture is
@@ -106,7 +106,7 @@ unless a new permanent file is justified.
   `docs/designs/archive/`, while historical documents stay in place with a
   banner.
 - Binary format facts live in `docs/formats/`, product design in
-  `docs/designs/`, user guidance in `README.md` and this wiki, agent guidance
+  `docs/designs/`, the entry point in `README.md`, user guidance in this Wiki, and Agent guidance
   in `AGENTS.md` plus `docs/reference/agent-dev-reference.md`.
 - Do not update README features or wiki API examples until source and tests
   support the claim. Equally, do not leave finished work described as

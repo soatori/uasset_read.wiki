@@ -1,20 +1,32 @@
 # Kismet Instructions and Static Analysis
 
-> **Status: current pipeline reference, refreshed 2026-10-29 at `dev-0.6.0@ecb61e88`.** Availability and completeness remain sample-specific.
+> **Status: current pipeline reference for the v0.6.4 candidate.** Availability and completeness remain sample-specific.
 
 ## Existing implementation
 
-`kismet/` contains the internal binary/script readers. The package pipeline attaches their results through `parsers/legacy_reader.py`; the current analysis modules are `parsers/blueprint/bytecode.py`, `control_flow.py`, and `correlation.py`.
+`kismet/` contains the internal binary/script readers. `EXPR_CLASS_MAP` in `kismet/expressions.py` dispatches 100 expression tokens. The package pipeline attaches their results through `parsers/legacy_reader.py`; the current analysis modules are `parsers/blueprint/bytecode.py`, `control_flow.py`, and `correlation.py`.
 
 Read packages through `parse_package_document(...)` and the normal v4 projector. Do not import historical v1 extractors or build another bytecode-to-report pipeline.
 
 ## Function facts
 
-`project_function_analysis` in `parsers/blueprint/correlation.py` currently projects function identity/owner, expression count, entrypoint, `instructions`, `cfg`, `reads`, `writes`, `calls`, `native_fields`, `bytecode_status`, and diagnostics. Evidence is filtered by the normal/debug package projection. Confirm exact fields against source and schema before changing a consumer.
+`project_function_analysis` in `parsers/blueprint/correlation.py` currently projects function identity/owner, expression count, entrypoint, `instructions`, `cfg`, `reads`, `writes`, `calls`, `native_fields`, `function_flags`, `bytecode_status`, and diagnostics. Evidence is filtered by the normal/debug package projection. Confirm exact fields against source and schema before changing a consumer.
 
 Calls and variable-access records contain provenance and resolution state. A parsed script or emitted CFG does not prove full behavioral recovery. Unknown opcodes, opaque tails, ambiguous targets, external implementations and absent node associations remain visible limits.
 
 Debug tracers (`EX_Tracepoint`, `EX_WireTracepoint`) are emitted as ordinary instructions and account for roughly 45–55% of instruction counts on tracked samples; filter them by `opcode` when counting real logic.
+
+## v0.6.4 control flow and declarations
+
+- `EX_PopExecutionFlow` ends its block with an unknown jump. For
+  `EX_PopExecutionFlowIfNot`, the false branch has an unknown target and the
+  true branch continues to the next block when available. The original
+  `EX_PushExecutionFlow` operand remains available in the instruction IR.
+- A legal empty UFunction script can still have native `FunctionFlags`.
+  `confirmed_no_script` explains the empty body; a short Flags tail is reported
+  separately as `UFUNCTION_FLAGS_UNAVAILABLE`.
+- Projected parameter types retain native const/reference qualifiers. The
+  Combat fixtures pin the `in` parameter `const FHitResult& Hit` on `OnLanded`.
 
 ## Relation to editor graphs
 

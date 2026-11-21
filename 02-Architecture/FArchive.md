@@ -1,6 +1,6 @@
 # FArchive Binary Reader
 
-> **Status: current.** `archive.py` implements the binary reader that every parse path in the current package-first pipeline builds on. `FArchive` is one of only four public names: `uasset_read.__all__` == `['__version__', 'parse_package_document', 'ParseError', 'FArchive']`.
+> **Status: current.** `archive.py` implements the binary reader that every parse path in the current package-first pipeline builds on. `FArchive` is a public export. See [[07-Dev-Guide/Public-API|Public API]] for the export list.
 
 The module docstring describes it as a "binary reader mirroring UE's FArchive mode", supporting byte-order detection and swapping, mmap for large files, and boundary validation.
 

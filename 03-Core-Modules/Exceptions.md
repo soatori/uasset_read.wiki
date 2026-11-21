@@ -1,6 +1,6 @@
 # Exceptions
 
-**Status: current** (`uasset_read 0.6.3`, package-first).
+**Status: current** (`uasset_read 0.6.4`, package-first).
 
 All core exception types live in one module:
 `src/uasset_read/exceptions.py` (in the main repository, 33 lines). Library code

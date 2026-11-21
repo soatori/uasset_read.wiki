@@ -1,6 +1,6 @@
 # uasset_read Wiki
 
-> Pure-Python parser for Unreal Engine `.uasset` / `.umap` packages — **v0.6.3**.
+> Pure-Python parser for Unreal Engine `.uasset` / `.umap` packages. This Wiki describes the **v0.6.4 release candidate**.
 
 > **Status: this Wiki describes the current v4 output contract on the
 > package-first architecture.** The package-first refactor is *implemented*,
@@ -11,10 +11,9 @@
 > package (2026-09-28 v4 amendment; frozen contract
 > `tests/package_document_v4.schema.json` in the main repository). The v1 pipeline,
 > the renderer system, Semantic JSON 1.x and the typed C++ projection are
-> **deleted**/**retired**. The design that defined the architecture is
-> `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
-> repository — it is authoritative for *target* shape only, never proof that
-> something is implemented.
+> **deleted**/**retired**. The independent docs checkout holds the target design at
+> `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md`. Source and
+> sample tests define implemented behavior.
 
 Every page in this Wiki labels its claims as **current**, **target**,
 **historical** or **superseded**. Where a page and `src/` disagree, `src/` and
@@ -24,7 +23,7 @@ Every page in this Wiki labels its claims as **current**, **target**,
 
 | Item | Details |
 |---|---|
-| Version | `0.6.3` · Python 3.10+ · zero runtime dependencies |
+| Version | `0.6.4` · Python 3.10+ · zero runtime dependencies |
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | CLI entry point | `python -m uasset_read` — **there is no `run.py`** |
 | Library entry point | `parse_package_document()` → `PackageDocument` |
@@ -52,7 +51,7 @@ print(len(doc.objects))     # every export is preserved, not only bIsAsset ones
 
 `PackageDocument` is a data model with **no `to_dict()` method** — JSON comes
 from `projection.project_document()` (`src/uasset_read/projection.py`, sole
-envelope producer, `mode="normal"` | `"debug"`). The CLI has 7 argparse options
+envelope producer, `mode="normal"` | `"debug"`). The CLI has eight options
 and **no** view/depth/limit switch; [[06-Output/CLI|CLI]] lists them verbatim and
 [[01-Getting-Started/Quick-Start|Quick-Start]] walks through both interfaces.
 
@@ -108,7 +107,7 @@ There is **no animation IR module** any more; AnimBlueprint state machines are e
 | Macro / execution-graph expansion | target — nodes are recognised, not expanded |
 | `.uasset` writer | out of scope for the read-only milestone — needs a separate approved design |
 
-Full list, plus the fixture gaps that cap what is proven: [[01-Getting-Started/Constraints|Constraints]].
+For the supported scope and outstanding fixture gaps, see [[01-Getting-Started/Constraints|Constraints]].
 
 ## Wiki map
 
@@ -118,7 +117,7 @@ Full list, plus the fixture gaps that cap what is proven: [[01-Getting-Started/C
 - [[01-Getting-Started/Constraints|Constraints]] — current limitations vs target constraints
 
 **Architecture**
-- [[02-Architecture/Pipeline|Pipeline]] — the v2 package-first pipeline (current)
+- [[02-Architecture/Pipeline|Pipeline]] — the package-first pipeline (current)
 - [[02-Architecture/FArchive|FArchive]] — binary reader layer (current)
 - [[02-Architecture/IR|IR]] — graph/animation IR layers superseded; no IR modules remain
 
@@ -129,23 +128,23 @@ Full list, plus the fixture gaps that cap what is proven: [[01-Getting-Started/C
 - [[03-Core-Modules/Exceptions|Exceptions]] — exception and diagnostics types
 
 **Advanced Features**
-- [[04-Advanced-Features/Blueprint|Blueprint]] — Blueprint decoding in the v2 layer (current)
+- [[04-Advanced-Features/Blueprint|Blueprint]] — Blueprint decoding in the package document (current)
 - [[04-Advanced-Features/Graph|Graph]] — graph reading at `depth="decode"` (current)
 - [[04-Advanced-Features/Kismet|Kismet]] — bytecode decompilation and UFunction script reader (current)
 - [[04-Advanced-Features/Linker|Linker]] — v1 two-phase linker (**historical**, module deleted)
 - [[04-Advanced-Features/CPP-Generator|CPP-Generator]] — C++ skeleton generation (**retired/superseded**, not a target)
 
-**Container Systems** — all **target / unimplemented**, format background only
+**Container Systems** — partial readers and format references
 - [[05-Container-Systems/PAK|PAK]] · [[05-Container-Systems/IoStore|IoStore]] · [[05-Container-Systems/Raw-Files|Raw-Files]]
 
 **Output**
-- [[06-Output/CLI|CLI]] — the live `--help` surface, 7 argparse options (current)
+- [[06-Output/CLI|CLI]] — the live `--help` surface (current)
 - [[06-Output/Output-Format|Output-Format]] — `uasset_read.package` `format_version: "4.0"` envelope, `normal`/`debug` (current)
 - [[06-Output/Projection|Projection]] — the projection layer in `projection.py` (current)
 - [[06-Output/Renderers|Renderers]] — v1 renderer system (**historical**, deleted)
 
 **Developer Guide**
-- [[07-Dev-Guide/Public-API|Public-API]] — the four public names and their signatures
+- [[07-Dev-Guide/Public-API|Public-API]] — public entry points and Agent consumption
 - [[07-Dev-Guide/Testing|Testing]] — test suite and markers
 - [[07-Dev-Guide/Contributing|Contributing]] — repository rules and workflow
 - [[07-Dev-Guide/UE-Reference|UE-Reference]] — tracing format facts to Unreal Engine source

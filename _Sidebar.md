@@ -1,4 +1,4 @@
-## uasset_read v0.6.3
+## uasset_read v0.6.4
 
 *package-first · `format_version: "4.0"` · `python -m uasset_read`*
 
@@ -25,7 +25,7 @@
 - [Linker](04-Advanced-Features/Linker) *(historical)*
 - [CPP Generator](04-Advanced-Features/CPP-Generator) *(retired)*
 
-### Container Systems *(target / unimplemented)*
+### Container Systems
 - [PAK](05-Container-Systems/PAK)
 - [IoStore](05-Container-Systems/IoStore)
 - [Raw Files](05-Container-Systems/Raw-Files)

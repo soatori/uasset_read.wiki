@@ -1,6 +1,6 @@
 # CLI Interface
 
-> **Status: current — matches `v0.6.3`.** This page mirrors the live `--help`
+> **Status: current — matches `v0.6.4`.** This page mirrors the live `--help`
 > surface of `python -m uasset_read`. The v1 pipeline is deleted: the CLI holds no
 > parse logic, has exactly one parse path (the package document), and produces
 > exactly one output in two modes (`normal` / `debug`).
@@ -12,8 +12,8 @@ repository; every `python run.py ...` example you may find in older revisions of
 this wiki is **historical** and cannot run.
 
 ```text
-usage: uasset_read [-h] [--version] [--debug] [-o FILE] [--mappings FILE]
-                   [--game NAME] [--strict]
+usage: uasset_read [-h] [--version] [--debug] [--verbose] [-o FILE]
+                   [--mappings FILE] [--game NAME] [--strict]
                    [file]
 
 Parse Unreal Engine .uasset/.umap files and output structured data
@@ -21,7 +21,7 @@ Parse Unreal Engine .uasset/.umap files and output structured data
 
 ```bash
 python -m uasset_read path/to/file.uasset
-python -m uasset_read --version          # -> uasset_read 0.6.3
+python -m uasset_read --version          # -> uasset_read 0.6.4
 ```
 
 `file` is a **single optional positional** argument: the path to one
@@ -30,15 +30,16 @@ python -m uasset_read --version          # -> uasset_read 0.6.3
 
 ## Live Flags
 
-This is the complete flag set — seven options plus the positional. Anything not
+This is the complete flag set — eight options plus the positional. Anything not
 listed here does not exist.
 
 | Flag | Values / type | Default | Description |
 |------|---------------|---------|-------------|
-| `file` | path | — | `.uasset`/`.umap` to parse (required positional) |
+| `file` | path | — | `.uasset`/`.umap` package for a parse invocation |
 | `-h`, `--help` | switch | — | Show help and exit |
 | `--version` | switch | — | Show `uasset_read <version>` and exit |
 | `--debug` | switch | off | Emit `mode: "debug"` (evidence block); default is `mode: "normal"` |
+| `--verbose` | switch | off | Show detailed parser logs on stderr |
 | `-o`, `--output` | `FILE` | stdout | Write the JSON document to a file |
 | `--mappings` | `FILE` | none | Load `.usmap` type mappings |
 | `--game` | `NAME` | none | Enable game-specific property readers |
@@ -56,9 +57,11 @@ not even an interface; the name has zero matches.
 
 ### Logging controls
 
-**Retired 2026-09-10 (Gate L).** There is no file logging and no `--clean-logs`
-cleanup path. Leftover `./log` directories from older releases are the user's
-responsibility.
+Each parse invocation attempts to write a DEBUG log under `temp/` in the
+current working directory, named `uasset_read-{run_id}.log` with a 12-digit
+hex run ID. Logs are uncapped and are neither rotated nor deleted. Passing
+`--verbose` also sends detailed logs to stderr. Library calls expose structured
+diagnostics without configuring process-global logging.
 
 ## Retired / Removed Flags
 
@@ -79,7 +82,7 @@ carry a custom rejection message for them — argparse reports
 - `--tolerant` (removed in the 2026-09 cleanup; tolerant mode is simply *not*
   passing `--strict`)
 - `--view`, `--json`, `--object(s)`, `--extract-payload`, `--full-parse`,
-  `--verbose`, `--schema`, `--hex-view` — never v4 flags
+  `--schema`, `--hex-view`
 
 `docs/designs/2026-08-31-v1-retirement-plan.md` §5 in the main repository keeps
 the `--diff` capability as *deferred pending a product decision*, while Markdown,
@@ -125,7 +128,7 @@ python -m uasset_read tests/samples/Lyra_PM_Concrete.uasset --debug -o out.json
 python -m uasset_read --strict tests/samples/Lyra_PM_Concrete.uasset
 
 # With a .usmap mappings file for editor-unversioned fixtures
-python -m uasset_read tests/samples/BP_UnversionedTest.uasset --mappings path/to/types.usmap
+python -m uasset_read tests/samples/BP_UnversionedTest.uasset --mappings tests/samples/UnversionedTest.usmap
 ```
 
 ## Output
@@ -160,8 +163,8 @@ package (one document per input package).
 ## Stream Conventions
 
 - **stdout**: document JSON only.
-- **stderr**: `Output written to ...`, all `Error: ...` lines, argparse usage
-  errors.
+- **stderr**: output-path confirmation, errors, argparse usage, and detailed
+  parser logs when `--verbose` is set.
 
 ## Related
 

@@ -1,6 +1,6 @@
 # Blueprint Parsing
 
-> **Status: current structure reference, refreshed 2026-10-29 at `dev-0.6.0@ecb61e88`; not a claim of complete Blueprint semantics.**
+> **Status: current structure reference for the v0.6.4 candidate. Coverage varies by asset.**
 
 ## Current pipeline
 
@@ -18,6 +18,13 @@ package = project_document(document)
 `project_semantic_blueprint` in `parsers/blueprint/correlation.py` is the source for the current field set. Important groups include `declaration`, `variable_definitions`, `function_declarations`, `entrypoints`, `graphs`, `functions`, `calls`, `variable_accesses`, `components`, `control_flow`, `external_refs`, and `diagnostics`. Availability depends on the object and sample; an empty field does not establish complete support.
 
 `functions` contains parsed instruction/CFG and static-analysis facts. `graphs` retains editor nodes/pins/link records. They have distinct provenance and are not assumed to map one-to-one. Function names alone do not prove native C++ identity.
+
+For translation, start with declarations, Pin types and defaults, then inspect
+the owning function's instructions and CFG. Use `targets_known`, function
+diagnostics and object coverage before deriving behavior. Unresolved CFG jump
+diagnostics or an undetermined member C++ type downgrade Blueprint semantic
+coverage to `partial`. The [[07-Dev-Guide/Public-API|Public API guide]] has
+the stable identity and mapping examples.
 
 ## Target direction
 

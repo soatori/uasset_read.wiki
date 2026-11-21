@@ -1,13 +1,13 @@
 # Project Overview
 
-> **Status: current (`0.6.3`).** The package-first architecture is the
+> **Status: current (`0.6.4`).** The package-first architecture is the
 > implementation, not a proposal: it is the only parse path in the CLI, the
 > Python API and the agent tools, and the public output contract is the v4
 > package document (`format_version: "4.0"`, modes `normal`/`debug`). The v1
 > pipeline and Semantic JSON 1.x have been deleted. The design that defined the
 > move remains in
-> `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the main
-> repository.
+> `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md` in the
+> independent docs checkout.
 
 > **uasset_read** is a pure-Python parser for Unreal Engine `.uasset` files that
 > lets AI agents and developers read blueprints, asset data and graph structure
@@ -18,10 +18,10 @@
 
 | Item | Details |
 |------|---------|
-| Version | `0.6.3` · Python 3.10+ · zero runtime dependencies |
+| Version | `0.6.4` · Python 3.10+ · zero runtime dependencies |
 | Optional extra | `[compression]` → `brotli`, `zstandard` (compressed `.usmap` only) |
 | Build system | src layout; entry point `python -m uasset_read` (there is no `run.py`) |
-| Source size | 71 tracked source files (70 `.py` + `py.typed`) / 27,644 lines under `src/uasset_read/` (machine-checked in `tests/size-baseline.json`); 5 top-level subpackages: `kismet`, `models`, `parsers`, `projections`, `serializers` |
+| Source size | 70 Python files plus `py.typed`; source and wheel size gates are in `tests/size-baseline.json`; 5 top-level subpackages: `kismet`, `models`, `parsers`, `projections`, `serializers` |
 | Output contract | `format: "uasset_read.package"`, `format_version: "4.0"`, exactly `normal`/`debug` modes (frozen: `tests/package_document_v4.schema.json` in the main repository) |
 | Asset handlers | 21 registered handler instances in `parsers/asset_types/handlers_impl.py` |
 | Containers | **loose files on the filesystem only** (`.pak` package path / Zen bodies target; `.utoc` TOC parse available via `iostore.read_toc`) |
@@ -41,11 +41,10 @@
 - **Blueprint deep decode** at `depth="decode"` — graphs, nodes and pins
   (carrying container / object-class / reference type facts); function
   declarations with decoded `UFunction::FunctionFlags`; SCS components with
-  their attach tree; variables whose `VarType` is decoded into
-  `FEdGraphPinType` (visible as `semantic.variables[].type`) and carry a
-  derived `cpp_type`; dispatcher resolution from delegate bindings; plus
+  their attach tree; variables with decoded Pin type facts and
+  derived `cpp_type` under `semantic.variable_definitions[]`; dispatcher resolution from delegate bindings; plus
   **Kismet bytecode decompilation** (`semantic.functions[]` with
-  `function_name`, `signature`, `bytecode_status`).
+  `function_name`, `instructions`, `cfg`, `bytecode_status`).
 - **Kismet subsystem** — `src/uasset_read/kismet/`: UFunction script reading,
   bytecode extraction into expression trees, structured per-function results,
   and a decompile bridge into the package parse path. C++ pseudocode generation
@@ -74,8 +73,7 @@ The v1 pipeline was deleted, and with it: `core/`, `semantic/`, `renderers/`,
 `build_semantic_ir`. The two-phase object linker is gone as a separate layer;
 relations are now part of the package document.
 
-The public API is now `parse_package_document` plus `ParseError` and
-`FArchive` (`uasset_read.__all__` lists exactly those and `__version__`).
+See [[07-Dev-Guide/Public-API|Public API]] for the package parser, projection and the other public exports.
 
 ## Deferred, not implemented (target)
 
@@ -89,6 +87,14 @@ The public API is now `parse_package_document` plus `ParseError` and
 | C++ skeleton generation | retired — `cpp_gen/` does not exist, and typed C++ projection was retired by the 2026-09-28 v4 amendment |
 | Parent-asset resolution | retired (Gate G product decision, 2026-09-10) |
 
+## Uses
+
+- Inspect Blueprint graphs, variables, components and dependencies without opening the editor.
+- Use decoded declarations, defaults and Kismet control flow as evidence for manual or Agent-assisted C++ translation. External implementations and unresolved targets may require more evidence.
+- Read import/export relationships and soft object paths for dependency auditing. Consumers can loop over loose packages for automation.
+
+The v0.6.1 UE source audit corrected 35 binary-format mismatches, including FString, FColor, FRotator, FName, unversioned property fragments, replication conditions and animation layout. See the [release notes](https://github.com/soatori/uasset_read/releases) for version-specific changes.
+
 ## Architecture Evolution
 
 | Version | Architecture | Status |
@@ -97,11 +103,11 @@ The public API is now `parse_package_document` plus `ParseError` and
 | 0.4.1 | ParseResult → IR Builder → PackageIR → Renderers → Output | historical |
 | 0.5.0 | Core/Extras layered architecture | historical |
 | 0.5.5 | Pipeline consolidation + UFunction reader | historical (pipeline itself since deleted) |
-| **0.6.1 – 0.6.3** | **Package-first `PackageDocument` → projection → JSON** | **current** (v2/v3 envelopes superseded by the 2026-09-28 v4 contract) |
+| **0.6.1 – 0.6.4** | **Package-first `PackageDocument` → projection → JSON** | **current** (v2/v3 envelopes superseded by the 2026-09-28 v4 contract) |
 
 ## Key Constraints
 
-- **Uncooked / editor-saved assets only** — cooked packages strip graph data.
+- **Blueprint graphs are strongest on editor-saved assets.** Cooked packages can omit editor graphs, even when other package data remains readable.
 - **Read-only** — there is no `.uasset` writer; writer support needs a separate
   approved design.
 - **Zero runtime dependencies** — standard library first; optional capabilities

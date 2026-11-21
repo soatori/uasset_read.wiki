@@ -22,6 +22,12 @@ Choose checks appropriate to the actual change. Documentation-only changes use d
 
 On Windows use a working environment and keep pytest artifacts under root `temp/`, for example `--basetemp temp/pytest-verification`. Document the actual Python version, platform, command and result. Do not treat a historical successful run as a current result or require a stale machine-specific version.
 
+Run the quality baseline with
+`python -m pytest tests/test_samples.py -k quality_baseline`. For the larger
+opt-in ALS fixture, set `UASSET_QUALITY_OPT_IN=1` before running the same command
+(`$env:UASSET_QUALITY_OPT_IN = "1"` in PowerShell). To measure coverage, install
+`pytest-cov` and run `python -m pytest tests/ --cov=uasset_read`.
+
 ## Blueprint acceptance
 
 Pin endpoints and direction, parameter sources, defaults versus active connections, ambiguous identities, unsupported nodes, and normal/debug consistency need strict assertions. Controlled boundary inputs supplement real fixtures; they do not prove real-asset support. Parse success, a graph count, or schema validity alone cannot prove semantic completeness.

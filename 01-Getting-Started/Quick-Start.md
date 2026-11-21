@@ -1,6 +1,6 @@
 # Quick Start
 
-> **Status: current (`0.6.3`, package document `format_version: "4.0"`).**
+> **Status: current (`0.6.4`, package document `format_version: "4.0"`).**
 > Every command and code block on this page was run against the repository's own
 > sample assets. If a flag is not listed here or in [[06-Output/CLI|CLI]], it
 > does not exist.
@@ -10,8 +10,11 @@
 ```bash
 git clone https://github.com/soatori/uasset_read.git
 cd uasset_read
-pip install -e .
+python -m pip install .
+python -m uasset_read --version
 ```
+
+For development, use `python -m pip install -e ".[test]"`.
 
 - Requires **Python 3.10+** (`requires-python = ">=3.10"` in `pyproject.toml`).
 - **Zero runtime dependencies.** The distribution name is `uasset-read`; the
@@ -20,7 +23,7 @@ pip install -e .
   or Zstandard compressed:
 
   ```bash
-  pip install -e ".[compression]"    # installs brotli + zstandard
+  python -m pip install ".[compression]"    # installs brotli + zstandard
   ```
 
   Without it, loading a compressed mapping raises `ParseError` with the message
@@ -37,7 +40,7 @@ There is **no `run.py`** in this repository. The CLI entry point is
 
 ```bash
 # Confirm the install
-python -m uasset_read --version          # -> uasset_read 0.6.3
+python -m uasset_read --version          # -> uasset_read 0.6.4
 
 # Parse one package to stdout (normal mode, always full decode)
 python -m uasset_read tests/samples/BP_CombatCharacter.uasset
@@ -52,7 +55,7 @@ python -m uasset_read tests/samples/BP_CombatCharacter.uasset --debug
 python -m uasset_read tests/samples/BP_CombatCharacter.uasset --strict
 
 # Mapping-driven unversioned fixtures
-python -m uasset_read tests/samples/BP_UnversionedTest.uasset --mappings path/to/types.usmap
+python -m uasset_read tests/samples/BP_UnversionedTest.uasset --mappings tests/samples/UnversionedTest.usmap
 ```
 
 A default run emits one `uasset_read.package` document (`format_version: "4.0"`,
@@ -71,19 +74,20 @@ A default run emits one `uasset_read.package` document (`format_version: "4.0"`,
 There is no pagination or byte budget: the document is always the full package
 (one document per input package).
 
-### Flags that do not exist
+For detailed logs on stderr, add `--verbose`. The CLI also writes debug logs under `temp/` in the working directory. See [[06-Output/CLI|CLI]] for log handling.
+
+### Retired flags
 
 These are **not** CLI options; the parser will reject them (argparse
 `unrecognized arguments`, exit 3). Do not copy them from older documentation or
 from third-party uasset tools:
 
 `--view`, `--object`, `--objects`, `--extract-payload`, `--hex-view`,
-`--full-parse`, `--json`, `--verbose`, `--export`, `--schema`,
+`--full-parse`, `--json`, `--export`, `--schema`,
 `--depth`, `--limit`, `--max-bytes`, `--batch`, `--batch-format`,
 `--list-package-files`,
 `--keep-latest`, `--max-total-bytes`, `--log-keep-latest`,
-`--log-max-total-mb`, and `--clean-logs`. File logging and cleanup were retired
-2026-09-10 (Gate L).
+`--log-max-total-mb`, and `--clean-logs`.
 View selection, depth selection, pagination and per-object selection do not
 exist as output surfaces at all (v4); parse depth and `object_ids` are Python
 API inputs to `parse_package_document`.
@@ -96,8 +100,8 @@ v4 CLI carries no custom rejection text, argparse reports them as unknown:
 
 ```text
 $ python -m uasset_read tests/samples/BP_CombatCharacter.uasset --legacy-json
-usage: uasset_read [-h] [--version] [--debug] [-o FILE] [--mappings FILE]
-                   [--game NAME] [--strict]
+usage: uasset_read [-h] [--version] [--debug] [--verbose] [-o FILE]
+                   [--mappings FILE] [--game NAME] [--strict]
                    [file]
 uasset_read: error: unrecognized arguments: --legacy-json
 ```
@@ -107,9 +111,7 @@ The CLI exits with status `3` on this. Missing input files exit `2`
 
 ## Python API
 
-`parse_package_document` is the public entry point.
-`uasset_read.__all__` is exactly `['__version__',
-'parse_package_document', 'ParseError', 'FArchive']` — nothing else is public.
+`parse_package_document` is the Python parse entry point. See [[07-Dev-Guide/Public-API|Public API]] for the exported parse and projection functions.
 
 ```python
 from uasset_read import parse_package_document
@@ -157,20 +159,15 @@ doc = parse_package_document(
 )
 bp = next(o for o in doc.objects if o.id == "export:1")
 
-print(len(bp.semantic["variables"]))        # 29
-print(bp.semantic["variables"][0]["type"])  # {'pin_category': 'real', 'pin_subcategory': 'double'}
+print(len(bp.semantic["variable_definitions"]))  # 29
 
 fns = bp.semantic["functions"]
-print(len(fns), fns[0]["function_name"], fns[0]["bytecode_status"])  # 3 Aim parsed
-
-print([c.feature for c in bp.coverage])
-# includes 'blueprint.variables' and 'blueprint.kismet'
+aim = next(fn for fn in fns if fn["function_name"] == "Aim")
+print(aim["bytecode_status"])  # parsed
 ```
 
-Note the shape of a decoded variable: `VarType` is decoded into
-`FEdGraphPinType` and appears as `semantic.variables[].type`, with keys such as
-`pin_category` / `pin_subcategory`. There is no literal `VarType` key in the
-output.
+Decoded variable declarations are under `semantic.variable_definitions[]`.
+For complete v4 output, parse at the default depth without an object selection.
 
 ### Handling failure
 

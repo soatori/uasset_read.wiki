@@ -1,6 +1,6 @@
 # Data Models
 
-**Status: current** (`uasset_read 0.6.3`, package-first).
+**Status: current** (`uasset_read 0.6.4`, package-first).
 
 `src/uasset_read/models/` (in the main repository) holds ten modules:
 `analysis.py`, `byte_ranges.py`, `core.py`, `diagnostics.py`, `document.py`,
