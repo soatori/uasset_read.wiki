@@ -1,6 +1,6 @@
 # Public API Reference
 
-> **Status: current API entry, refreshed 2026-10-29 against `dev-0.6.0@ecb61e88`.** Check `src/uasset_read/__init__.py::__all__` for the current exported set. The canonical target is in the independent docs checkout at `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md`.
+> **Status: current API entry, refreshed 2026-10-29 against `dev-0.6.0@ecb61e88`; "Offline Blueprint evidence for agents" added 2026-11-21 against `v0.6.3@49e9b014`.** Check `src/uasset_read/__init__.py::__all__` for the current exported set. The canonical target is in the independent docs checkout at `docs/designs/2026-08-26-package-first-uasset-parser-refactor.md`.
 
 ## Package-document entry points
 
@@ -21,6 +21,69 @@ At the refresh baseline the exported names are `__version__`, `parse_package_doc
 ## CLI and agent consumers
 
 Use `python -m uasset_read file.uasset` for CLI output; inspect current help for supported options. `src/uasset_read/agent_tools.py` exposes the library tools `inspect_package(file_path, *, mode="normal")` and separate `extract_payload`; their capability/error boundaries come from source and real samples. These tools do not provide a repository MCP server.
+
+## Offline Blueprint evidence for agents
+
+The package document is the offline translation basis for Blueprint evidence. Functions are addressed by stable in-package identity, not by display name: each function record under `objects[].semantic.functions[]` carries `object_id` (the function/UFunction export identity, e.g. `export:105`) and `owner_object_id` (the Blueprint/GeneratedClass export that owns it). The same function can appear under two owners — index by `object_id` and keep every owner context instead of collapsing records.
+
+### Loading `.usmap` mappings
+
+Mapped parsing goes through the existing entry points; no new API:
+
+```python
+from uasset_read import parse_package_document
+from uasset_read.projection import project_document
+
+asset = "tests/samples/BP_UnversionedTest.uasset"
+usmap = "tests/samples/UnversionedTest.usmap"
+package = project_document(parse_package_document(asset, mappings_path=usmap))
+```
+
+```bash
+python -m uasset_read tests/samples/BP_UnversionedTest.uasset --mappings tests/samples/UnversionedTest.usmap
+```
+
+Measured on the tracked fixtures (`v0.6.3@49e9b014`): `PROPERTY_VALUE_READ_FAILED` drops from 5 (no mappings) to 3 (with `UnversionedTest.usmap`) for `BP_UnversionedTest.uasset`, and both `BP_UnversionedTest_C` (`export:0`) and `Default__BP_UnversionedTest_C` (`export:1`) report `status.parse = "complete"`. Mappings reduce loss but do not eliminate it: the mapped class still reports `status.semantic = "partial"` with the unmapped tails as explicit opaque records.
+
+### Extracting per-function evidence
+
+Index functions by `object_id`, keep each `owner_object_id`, and read each owner's graph, pins, and links from its own context. Run against `tests/samples/BP_CombatCharacter.uasset` this yields 90 function records over 45 distinct function `object_id`s, each id owned by both `export:1` and `export:2`:
+
+```python
+from collections import defaultdict
+
+from uasset_read import parse_package_document
+from uasset_read.projection import project_document
+
+package = project_document(parse_package_document("tests/samples/BP_CombatCharacter.uasset"))
+
+by_function = defaultdict(list)
+for obj in package["objects"]:
+    for fn in (obj.get("semantic") or {}).get("functions") or []:
+        by_function[fn["object_id"]].append(fn["owner_object_id"])
+
+# Same name, different id stays independent: 'Aim' resolves to two keys,
+# export:8 (the EdGraph) and export:105 (the UFunction).
+aim_ids = [obj["id"] for obj in package["objects"] if obj["name"] == "Aim"]
+
+fn = next(
+    f
+    for obj in package["objects"]
+    for f in (obj.get("semantic") or {}).get("functions") or []
+    if f["object_id"] == "export:105"
+)
+```
+
+### Uncertainty fields agents should read
+
+- `targets_known` (cfg edges): `False` marks a jump whose target does not land on a decoded instruction boundary, or a computed jump — the edge carries `target_block: -1` plus a `CFG_JUMP_TARGET_UNRESOLVED` diagnostic and is never guessed. Real instance: `export:114` (`ExecuteUbergraph_BP_CombatCharacter`) holds a `computed_jump` edge with `targets_known: false`.
+- Function `diagnostics`: structured per-function diagnostic records (code/stage/message); empty on the tracked clean fixtures, populated when bytecode or CFG evidence degrades.
+- `source_node_reason`: every instruction reports `source_node_id: null` with `source_node_reason: "debug_mapping_unavailable"` — UE's node↔code mapping (`FBlueprintDebugData`) is editor-only and never serialized. Align the graph and bytecode views by (node id, pin guid), not by this field.
+- `function_flags`: the raw `EFunctionFlags` bitfield read from the native UFunction tail (e.g. `201457664` for `Aim`); decode against `Engine/Source/Runtime/CoreUObject/Public/UObject/Object.h`, do not guess bits.
+
+### Size: extract evidence per function
+
+One full document is large. Single-sample measurement, `BP_CombatCharacter.uasset` at `v0.6.3@49e9b014`: compact `project_document(..., mode="normal")` JSON is ≈ 4.88 MB, `indent=2` ≈ 9.3 MB, and CLI stdout ≈ 9.5 MB. Feed agents per-function slices extracted programmatically (the index above) instead of whole documents.
 
 ## Development boundary
 
