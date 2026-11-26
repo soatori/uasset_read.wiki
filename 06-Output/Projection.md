@@ -101,6 +101,16 @@ parse + projection path:
 | `inspect_package` | `inspect_package(file_path, *, mode="normal") -> dict` | parses at `decode`, returns exactly `project_document(document, mode=mode)` |
 | `extract_payload` | `extract_payload(file_path, payload_id, *, max_bytes=65536, export_index=None) -> dict` | binary side-operation: opens the bundle, discovers `.uexp`/`.ubulk` sidecars and the export's physical serial slice (export serial-slice discovery — no BulkData header scan), returns base64 `data` or a structured error (`PAYLOAD_EXTRACTION_DEFERRED` when unresolvable) |
 
+`inspect_package` accepts no mappings path. An unversioned package whose
+schema is not embedded keeps `PROPERTY_VALUE_READ_FAILED` diagnostics and
+`status.parse = "partial"` exports through this entry point — all 5 exports of
+`tests/samples/BP_UnversionedTest.uasset`. For such inputs switch to the
+mapped entry points in [[07-Dev-Guide/Public-API|Public-API]] ("Loading
+`.usmap` mappings"): `project_document(parse_package_document(asset,
+mappings_path=usmap))` or the CLI `--mappings` flag. With
+`tests/samples/UnversionedTest.usmap` the same package drops to 3 failures and
+`export:0`/`export:1` report `status.parse = "complete"`.
+
 Transport helpers `json_byte_size` / `fit_list_response` (used to keep
 `extract_payload` error responses inside their byte budget) live in the same
 module.

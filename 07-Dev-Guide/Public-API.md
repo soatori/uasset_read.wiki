@@ -20,7 +20,7 @@ The exported names are `__version__`, `parse_package_document`, `FORMAT_VERSION`
 
 ## CLI and agent consumers
 
-Use `python -m uasset_read file.uasset` for CLI output; inspect current help for supported options. `src/uasset_read/agent_tools.py` exposes the library tools `inspect_package(file_path, *, mode="normal")` and separate `extract_payload`; their capability/error boundaries come from source and real samples. These tools do not provide a repository MCP server.
+Use `python -m uasset_read file.uasset` for CLI output; inspect current help for supported options. `src/uasset_read/agent_tools.py` exposes the library tools `inspect_package(file_path, *, mode="normal")` and separate `extract_payload`; their capability/error boundaries come from source and real samples. `inspect_package` accepts no mappings path: packages that need a `.usmap` schema go through the mapped entry points under "Loading `.usmap` mappings" below instead. These tools do not provide a repository MCP server.
 
 ## Offline Blueprint evidence for agents
 
